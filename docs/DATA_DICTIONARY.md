@@ -53,3 +53,11 @@ python3 tests/reference.py --extract samples/*.csv > metrics.csv
 - `session_event` 中 `event_type=active_clock_segment` 用 `phase`、`event_time_perf_ms`、`event_end_perf_ms` 保存活动段。正式阶段从首段累计，自段起点加该试次 `software_onset_perf_ms` 的段内偏移。两个时间字段仍使用浏览器单调时钟；起点与终点之间的间隔为活动时长。多次练习仍按各自的 `practice_attempt` 读取原始试次，正式趋势只用 main。
 - SST `late_in_window` 为迟送达的窗内输入，使用原试次 ID 和原始事件差。窗口上界见 `planned_offset_perf_ms`；旧 `response_close_perf_ms` 仍记录结算处理时刻或中断时刻。排除原因 `late_response_after_settlement` 和 `ssd_after_late_input` 可和实际 SSD/步长并存。后者表示数据已沿实际轨迹采集且供技术复盘。
 - `quality` 行的 `technical_quality` 为 `completed/review/invalid`；`metadata` 行的 `clinical_validation` 为 `unvalidated`。指标性质由指标 ID/分析层确定，估计可用性读 `status` 和 `reason`。`invalid` 或 `not_applicable` 状态下 CSV 可保留计算痕迹供审计。
+
+## 计分版本 2026.12.6
+
+CSV 表头、原列序和 schema `2.0` 保留。输入事件的旧键/值列在本版用来记录 `raw_input_timestamp_ms`，其余原始输入仍可正常读取。有效纪元时间减同一页 timeOrigin，按理由标记；无值或零值回退到处理时刻。未来或不属于本时基的输入保留原始值，归类为 `invalid_timestamp`，标准化时间为空。非主指针或非主键记录为 `ignored_pointer`，均不进入计分。
+
+`slow_rt_*` 用会话正确 RT 的 Type 7 P90 作为描述阈值，只计严格大于 P90 的值。试次位置滞后用 `condition_type=trial_lag`，每个 lag 的 N 为实际配对数。错误序列记录有总数、最长长度、每种长度的频数和开始位置。起点键为类别、区块和原计划一基位置。窗口记录中 `window_coverage_s` 是窗内首末合格软件呈现的时差，名义窗边界仍独立保留。
+
+`staircase_updates_eligible_n`、`staircase_updates_excluded_n`、`staircase_updates_missing_n` 按阶梯计数，用已呈现 Stop 为审计总体。`staircase_half` 为按预定正式试次平分后、分轨道的有效 Stop 汇总。隔离后保留实际实施过的 SSD 更新。

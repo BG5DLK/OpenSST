@@ -58,6 +58,10 @@ async function pageFor(browser,file,viewport={width:1200,height:800},fullProtoco
     await page.clock.pauseAt(new Date(Date.now()+4000));
   }
   await page.goto(url);
+  if (!fullProtocol) await page.evaluate(() => {
+    // Browser automation input timestamps need the same origin as the installed virtual clock.
+    Object.defineProperty(Event.prototype,'timeStamp',{configurable:true,get(){return performance.now();}});
+  });
   return {page,context,finish:async()=>{assert.deepEqual(errors,[]); assert.deepEqual(network,[]);await context.close();}};
 }
 async function download(page,id,name) {
@@ -304,6 +308,41 @@ async function fullDefault(browser,which) {
   await finish(); pass(which+' '+task+' full default: '+config.practice+' practice, '+config.formal+' formal, '+config.blocks+' blocks, 180 s break');
 }
 
+async function thirdRound(browser,which) {
+  const {page,finish}=await pageFor(browser,sst);
+  const cases=await page.evaluate(async()=>{
+    let now=1000, frame;
+    Object.defineProperty(performance,'now',{value:()=>now});
+    Clock.sub=fn=>{frame=fn;}; Clock.start=()=>{}; Clock.unsub=()=>{};
+    Object.assign(CFG,{sepSsd:false,fix:500,maxRT:1250,ssdStep:50});
+    acquisition={inputs:[],events:[]}; taskActive=true;
+    const outcomes=[];
+    function send(ts){
+      const key=new KeyboardEvent('keydown',{key:'ArrowLeft'});
+      Object.defineProperty(key,'timeStamp',{value:ts});
+      window.dispatchEvent(key);
+      return acquisition.inputs.at(-1).event_class;
+    }
+    for(const mode of ['visual','audio','both']) for(const offset of [-.125,0,.125]){
+      const trial={id:mode+offset,dir:'left',type:'stop',state:'planned',phase:'main'};
+      trialsLog=[trial]; ssdState={both:250}; CFG.stopSig=mode;
+      playTone=()=>({ok:true,at:now,output:now+15,cancel(){}});
+      const done=presentTrial(trial,'main');
+      now+=500; frame(now); now+=250; frame(now);
+      const anchor=now+(mode==='audio'?15:0);
+      now=anchor+25;
+      const reject=send(now+1);
+      const event=send(anchor+offset);
+      await done; settleSstTrial();
+      outcomes.push([reject,event,trial.outcome,trial.ssdAfterUpdate]);
+    }
+    return outcomes;
+  });
+  const expected=[['invalid_timestamp','before_stop','early',200],['invalid_timestamp','accepted','fail',200],['invalid_timestamp','accepted','fail',200]];
+  assert.deepEqual(cases,[...expected,...expected,...expected]);
+  await finish();
+  pass(which+' SST visual/tone/dual signal exact boundaries, timestamp validity and unchanged SSD steps');
+}
 (async()=>{
   for (const which of process.argv.slice(2).length?process.argv.slice(2):['Chromium','Firefox']) {
     const browser=which==='Chromium'?await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']}):await firefox.launch();
@@ -312,6 +351,7 @@ async function fullDefault(browser,which) {
       await runSst(browser,which);
       await acquisitionRegressions(browser,which);
       await roundTwoBoundaries(browser,which);
+      await thirdRound(browser,which);
       await fullDefault(browser,which);
       if(which==='Chromium') await edges(browser);
     } finally {await browser.close();}

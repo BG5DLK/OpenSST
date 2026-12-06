@@ -194,7 +194,7 @@ def check_file(filename):
     metrics = {(r['condition_type'], r['condition_value'], r['metric_id']): r for r in rows if r['record_type'] == 'metric'}
     assert len(metrics) == kinds['metric'], ('duplicate metric identity', filename)
     scoring = {r['algorithm_version'] for r in metrics.values()}
-    current_scoring = scoring in ({'2026.12.2'}, {'2026.12.3'})
+    current_scoring = scoring in ({'2026.12.2'}, {'2026.12.3'}, {'2026.12.6'})
     for r in metrics.values():
         assert r['status'] in {'valid','caution','invalid','not_applicable'}
         assert r['algorithm_version'] and r['analysis_set_id']
@@ -235,9 +235,77 @@ def check_file(filename):
         q = st.quantiles(rt, n=100, method='inclusive')
         metric('rt_p90',q[89])
         metric('rt_mad',st.median(abs(x-st.median(rt)) for x in rt))
-    if scoring == {'2026.12.3'}:
+    if scoring in ({'2026.12.3'}, {'2026.12.6'}):
         check_round_two(rows,raw,formal,metrics,metric)
+    if scoring == {'2026.12.6'}:
+        check_dynamics(rows,formal,metric,metrics)
     print(f'PASS {Path(filename).name}: formal usable={len(formal)}, raw trials={len(raw)}, metrics={kinds["metric"]}, input events={kinds["input_event"]}')
+
+
+def check_dynamics(rows,formal,metric,metrics):
+    cfg={r['parameter']:r['value'] for r in rows if r['record_type']=='config'}
+    position=lambda row:int(row['trial_id'].rsplit(':',1)[1])-1
+    rt=lambda row:float(row['rt_ms']) if row['outcome']=='correct' else None
+    compare_condition=lambda a,b:True
+    rules=[('go_omission',lambda r:r['trial_type']=='go',lambda r:r['outcome']=='omission'),
+           ('stop_failure',lambda r:r['trial_type']=='stop',lambda r:r['outcome']!='success')]
+    original_value='value'
+    moment=[rt(row) for row in formal if rt(row) is not None]
+    p90=(st.quantiles(moment,n=100,method='inclusive')[89] if len(moment)>1 else moment[0] if moment else None)
+    slow=sum(p90 is not None and x>p90 for x in moment)
+    metric('slow_rt_threshold_ms',p90)
+    metric('slow_rt_n',slow if moment else None)
+    metric('slow_rt_rate',slow/len(moment) if moment else None)
+    grouped={}
+    chain=0
+    previous=None
+    for r in formal:
+        if previous is None or (previous['block'],previous['segment_id'],position(previous)+1)!=(r['block'],r['segment_id'],position(r)):
+            chain+=1
+        grouped.setdefault(chain,[]).append(r)
+        previous=r
+    for lag in range(1,6):
+        pairs=[(rt(a),rt(b)) for group in grouped.values() for a,b in zip(group,group[lag:])
+               if rt(a) is not None and rt(b) is not None and compare_condition(a,b)]
+        corr=None
+        if len(pairs)>=3:
+            x,y=zip(*pairs)
+            if len(set(x))>1 and len(set(y))>1:
+                corr=st.correlation(x,y)
+        metric('rt_autocorrelation',corr,group='trial_lag',condition=str(lag))
+        metric('rt_autocorrelation',len(pairs),group='trial_lag',condition=str(lag),col='n')
+    for key,opportunity,error in rules:
+        lengths=[]
+        n=0
+        for group in grouped.values():
+            eligible=[r for r in group if opportunity(r)]
+            n+=len(eligible)
+            current=[]
+            for r in [*eligible,None]:
+                if r is not None and error(r):
+                    current.append(r)
+                elif current:
+                    first=current[0]
+                    condition=f"{key}/{first['block']}/{position(first)+1}"
+                    metric('error_run_length',len(current),group='error_sequence_start',condition=condition)
+                    lengths.append(len(current));current=[]
+        metric('error_run_n',len(lengths) if n else None,group='error_sequence',condition=key)
+        metric('error_run_longest',max(lengths,default=0) if n else None,group='error_sequence',condition=key)
+        for length,count in Counter(lengths).items():
+            metric('error_run_length_n',count,group='error_sequence_length',condition=f'{key}/{length}')
+    for r in rows:
+        if r['record_type']!='input_event':
+            continue
+        assert not r['event_time_perf_ms'] or float(r['event_time_perf_ms'])<=float(r['event_handled_perf_ms'])
+        if r['event_reason'] not in ('epoch_timestamp_normalized','handler_time_fallback','future_event_timestamp','invalid_timestamp_origin'):
+            assert r[original_value]==r['event_time_perf_ms'],r['event_class']
+    raw=[r for r in rows if r['record_type']=='trial' and r['phase']=='main' and r['go_onset_perf_ms'] and r['trial_type']=='stop']
+    for track in (['left','right'] if cfg['sepSsd']=='true' else ['both']):
+        trials=[r for r in raw if track=='both' or track==r['direction']]
+        applied=[r for r in trials if r['ssd_after_update_ms']]
+        eligible=sum(r['technical_valid']=='1' for r in applied)
+        for label,count in [('eligible',eligible),('excluded',len(applied)-eligible),('missing',len(trials)-len(applied))]:
+            metric(f'staircase_updates_{label}_n',count,group='staircase',condition=track)
 
 
 def main():

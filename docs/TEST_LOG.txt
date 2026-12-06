@@ -1,3 +1,134 @@
+Third-round QA Open SST | 2026-12-06 Asia/Shanghai
+Baseline commit 13dad86b0f790e685cd7f50ac5b588a599d336d8
+Baseline HTML SHA-256 e4d302fff1044906a873a89d0639ca0744bd8ea5b13d7897cb0d12ed51600db4
+Candidate HTML and index SHA-256 b2ac826a344cca5c5b520465fd41d1d0687cd2a5b135791b03f99052f8937dee
+Node 24.22.3 / Python 3.12.14 / Chromium 156.0.8078.79 / Firefox 144.0.2
+NumPy 2.3.5 / SciPy 1.17.0
+Baseline re-runs and actual final output follow.
+
+[Baseline timestamp and pointer reproduction]
+SST epoch {"time":1000,"reason":"handler_time_fallback","label":"accepted"}
+SST exact {"time":1000,"reason":"handler_time_fallback","label":"accepted"}
+SST future {"time":1020,"reason":null,"label":"accepted"}
+SST right {"time":990,"reason":null,"label":"accepted"}
+
+[Baseline unit]
+PASS SST planned/mixed SSD, wrong direction, pre-signal and omission replacement
+PASS SST omission placeholder is audited but blocks an SSRT when half-rank rounds into omissions
+PASS SST empty, extreme Stop responses, failed race check and nonpositive latency
+PASS SST stale or malformed SSD values excluded; 0.25/0.75 are inclusive
+PASS Type 7, sample SD, MAD, Wilson and finite missing moments
+PASS SST seeded trial counts and repeatability
+PASS SST SSRT variants independently gate nonpositive estimates, mapped P(respond) and omission rank
+PASS Post-error matching requires uninterrupted ordinal adjacency and a comparable reference
+PASS CSV escapes formula prefixes and preserves numbers and CRLF
+PASS Frozen HTML: CSV header and protocol behavior match supplied baseline
+10 assertion groups passed
+
+[Baseline chromium]
+PASS Chromium default settings SST_revised.html
+PASS Chromium SST practice → main → report → CSV → restart
+PASS Chromium SST deadline exclusions and single-session startup
+PASS Chromium SST in-window delayed input before/after SSD commit, deadline and independent staircases
+PASS Chromium SST full default: 34 practice, 240 formal, 4 blocks, 180 s break
+PASS Chromium SST audio failure is excluded and does not update staircase
+6 browser checks passed
+
+[Baseline firefox]
+PASS Firefox default settings SST_revised.html
+PASS Firefox SST practice → main → report → CSV → restart
+PASS Firefox SST deadline exclusions and single-session startup
+PASS Firefox SST in-window delayed input before/after SSD commit, deadline and independent staircases
+PASS Firefox SST full default: 34 practice, 240 formal, 4 blocks, 180 s break
+5 browser checks passed
+
+[Baseline reference]
+PASS SST_Chromium.csv: formal usable=20, raw trials=30, metrics=147, input events=30
+PASS SST_Firefox.csv: formal usable=20, raw trials=30, metrics=147, input events=30
+22 independent numeric comparisons passed (abs/rel 1e-07)
+
+[Candidate unit]
+PASS SST planned/mixed SSD, wrong direction, pre-signal and omission replacement
+PASS SST omission placeholder is audited but blocks an SSRT when half-rank rounds into omissions
+PASS SST empty, extreme Stop responses, failed race check and nonpositive latency
+PASS SST stale or malformed SSD values excluded; 0.25/0.75 are inclusive
+PASS Type 7, sample SD, MAD, Wilson and finite missing moments
+PASS SST seeded trial counts and repeatability
+PASS SST SSRT variants independently gate nonpositive estimates, mapped P(respond) and omission rank
+PASS Post-error matching requires uninterrupted ordinal adjacency and a comparable reference
+PASS CSV escapes formula prefixes and preserves numbers and CRLF
+PASS Frozen HTML: CSV header and protocol behavior match supplied baseline
+10 assertion groups passed
+
+[Candidate property]
+PASS input timing and pointer cases 10000 (seed 20261206)
+PASS frozen stimulus draws 1200 (seed 20261206)
+PASS scoring trajectory cases 10000 (seed 20261206)
+PASS full-size scoring sessions 100 (seed 20261206)
+PASS two-track SSD state sequences 1000 (seed 20261206)
+
+[Candidate chromium]
+PASS Chromium default settings SST_revised.html
+PASS Chromium SST practice → main → report → CSV → restart
+PASS Chromium SST deadline exclusions and single-session startup
+PASS Chromium SST in-window delayed input before/after SSD commit, deadline and independent staircases
+PASS Chromium SST visual/tone/dual signal exact boundaries, timestamp validity and unchanged SSD steps
+PASS Chromium SST full default: 34 practice, 240 formal, 4 blocks, 180 s break
+PASS Chromium SST audio failure is excluded and does not update staircase
+7 browser checks passed
+
+[Candidate firefox]
+PASS Firefox default settings SST_revised.html
+PASS Firefox SST practice → main → report → CSV → restart
+PASS Firefox SST deadline exclusions and single-session startup
+PASS Firefox SST in-window delayed input before/after SSD commit, deadline and independent staircases
+PASS Firefox SST visual/tone/dual signal exact boundaries, timestamp validity and unchanged SSD steps
+PASS Firefox SST full default: 34 practice, 240 formal, 4 blocks, 180 s break
+6 browser checks passed
+
+[Candidate reference]
+PASS SST_Chromium.csv: formal usable=20, raw trials=30, metrics=147, input events=30
+PASS SST_Firefox.csv: formal usable=20, raw trials=30, metrics=147, input events=30
+PASS SST_Chromium.csv: formal usable=20, raw trials=30, metrics=222, input events=30
+PASS SST_Firefox.csv: formal usable=20, raw trials=30, metrics=222, input events=30
+PASS SST_default_Chromium.csv: formal usable=240, raw trials=274, metrics=703, input events=221
+PASS SST_default_Firefox.csv: formal usable=240, raw trials=274, metrics=703, input events=221
+974 independent numeric comparisons passed (abs/rel 1e-07)
+
+[Candidate fault]
+PASS injected frame 16 ms {"state":"presented","reasons":["active_clock_segment"],"completed":0}
+PASS injected frame 50 ms {"state":"presented","reasons":["active_clock_segment"],"completed":0}
+PASS injected frame 100 ms {"state":"presented","reasons":["active_clock_segment"],"completed":0}
+PASS injected frame 250 ms {"state":"interrupted","reasons":["active_clock_segment","pause"],"completed":0}
+PASS injected frame 500 ms {"state":"interrupted","reasons":["active_clock_segment","pause"],"completed":0}
+PASS injected frame 1000 ms {"state":"interrupted","reasons":["active_clock_segment","pause"],"completed":0}
+PASS real-time four-record browser run with 68.0 ms active block and 1 Long Tasks record(s)
+
+[Candidate models]
+PASS sparse and constant inhibition fixtures rejected
+63001 clean independent: coverage=125/140 failed=0/140 point_bias_ms=3.30 point_rmse_ms=17.30 mean_width_ms=56.41 gate=FAIL
+63001 clean adaptive_plugin: coverage=133/140 failed=0/140 point_bias_ms=3.30 point_rmse_ms=17.30 mean_width_ms=67.01 gate=PASS
+63001 clean PAVA: fitted=140/140, clean_reference_mae=0.090 gate=PASS
+63001 omission independent: coverage=118/140 failed=4/140 point_bias_ms=-7.56 point_rmse_ms=24.57 mean_width_ms=73.96 gate=FAIL
+63001 omission adaptive_plugin: coverage=123/140 failed=0/140 point_bias_ms=-7.56 point_rmse_ms=24.57 mean_width_ms=89.99 gate=FAIL
+63001 omission PAVA: fitted=140/140, clean_reference_mae=0.131 gate=STRESS_ONLY
+63001 trigger_and_slowing independent: coverage=62/140 failed=15/140 point_bias_ms=44.80 point_rmse_ms=53.45 mean_width_ms=86.30 gate=FAIL
+63001 trigger_and_slowing adaptive_plugin: coverage=54/140 failed=2/140 point_bias_ms=44.80 point_rmse_ms=53.45 mean_width_ms=70.50 gate=FAIL
+63001 trigger_and_slowing PAVA: fitted=140/140, clean_reference_mae=0.164 gate=STRESS_ONLY
+63002 clean independent: coverage=126/140 failed=0/140 point_bias_ms=0.18 point_rmse_ms=17.51 mean_width_ms=57.45 gate=PASS
+63002 clean adaptive_plugin: coverage=132/140 failed=0/140 point_bias_ms=0.18 point_rmse_ms=17.51 mean_width_ms=66.59 gate=PASS
+63002 clean PAVA: fitted=140/140, clean_reference_mae=0.087 gate=PASS
+63002 omission independent: coverage=123/140 failed=3/140 point_bias_ms=-7.44 point_rmse_ms=21.63 mean_width_ms=74.54 gate=FAIL
+63002 omission adaptive_plugin: coverage=129/140 failed=1/140 point_bias_ms=-7.44 point_rmse_ms=21.63 mean_width_ms=89.54 gate=PASS
+63002 omission PAVA: fitted=140/140, clean_reference_mae=0.133 gate=STRESS_ONLY
+63002 trigger_and_slowing independent: coverage=62/140 failed=15/140 point_bias_ms=38.96 point_rmse_ms=47.57 mean_width_ms=84.38 gate=FAIL
+63002 trigger_and_slowing adaptive_plugin: coverage=59/140 failed=1/140 point_bias_ms=38.96 point_rmse_ms=47.57 mean_width_ms=70.24 gate=FAIL
+63002 trigger_and_slowing PAVA: fitted=140/140, clean_reference_mae=0.169 gate=STRESS_ONLY
+
+[Print]
+3 pages, A4.
+
+[Prior verification record]
 Open SST independent migration regression | 2026-12-06 (Asia/Shanghai)
 Node v24.22.3 | Python 3.12.14 | Chromium 156.0.8078.79 | Firefox 144.0.2
 

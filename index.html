@@ -1,0 +1,2833 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Open SST is an open, browser-based, bilingual Stop-Signal Task for response-inhibition research. Includes configurable trials, adaptive SSD staircases, trial-level data export, and browser timing diagnostics. For research use only.">
+<title>Open SST v3.0.4-data · Browser-Based Stop-Signal Task for Response Inhibition Research</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' rx='6' fill='none' stroke='%23C63A3A' stroke-width='5'/%3E%3Crect x='11' y='11' width='10' height='10' rx='2' fill='%23C63A3A'/%3E%3C/svg%3E">
+<style>
+/* ===== 基础 / Base ===== */
+:root{
+  --bg:#F4F5F7; --card:#FFFFFF; --ink:#222733; --muted:#61697A; --line:#E3E6EC;
+  --accent:#2B4FC4; --accent-soft:#EDF1FB; --accent-ink:#FFFFFF;
+  --good:#1E7A4F; --bad:#C63A3A;
+  --task-bg:#10131B; --task-ink:#F2F4F8; --task-muted:#9AA3B5;
+  --radius:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55;
+}
+body.in-task{background:var(--task-bg)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+b,strong{font-weight:650}
+
+/* ===== 双语文本 / Bilingual text ===== */
+.bi .en{display:block;font-weight:650;line-height:1.35}
+.bi .cn{display:block;font-size:12px;line-height:1.45;color:var(--muted);margin-top:3px;font-weight:400}
+.bi-inline .en{font-weight:650}
+.bi-inline .cn{font-size:12.5px;color:var(--muted);margin-left:6px;font-weight:400}
+
+/* ===== 布局 / Layout ===== */
+header{
+  background:var(--card);border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:20;
+}
+header .inner{max-width:880px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{width:30px;height:30px;flex:none}
+.brand h1{font-size:18px;font-weight:700;letter-spacing:.2px}
+.brand .sub{font-size:12px;color:var(--muted);font-weight:400}
+.brand .sub b{color:var(--accent);font-weight:650}
+
+.wrap{max-width:820px;margin:0 auto;padding:26px 20px 56px}
+.wrap.wide{max-width:960px}
+
+/* ===== 卡片 / Card ===== */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin-bottom:16px}
+.card h2{font-size:17px;font-weight:700;margin-bottom:4px}
+.card h3{font-size:15px;font-weight:650;margin:18px 0 10px}
+.card .lead{font-size:13.5px;color:var(--muted);margin-bottom:14px}
+.section-gap{margin-top:22px}
+
+/* ===== 按钮 / Buttons ===== */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);
+  border-radius:9px;padding:11px 20px;font-size:15px;font-weight:600;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.btn:hover{border-color:#C9CFDA}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{background:#2443A5;border-color:#2443A5}
+.btn.good{background:var(--good);border-color:var(--good);color:#fff}
+.btn.good:hover{background:#166C44;border-color:#166C44}
+.btn.sm{padding:7px 14px;font-size:13.5px}
+.btn .cn{font-size:12px;opacity:.78;font-weight:400}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
+.btn-row .spacer{flex:1}
+
+/* ===== 表单 / Forms ===== */
+.f-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 16px}
+.f-item label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.f-item label .cn{font-weight:400;color:var(--muted);font-size:11.5px;line-height:1.35;display:block;margin-top:2px}
+.f-item input[type=text],.f-item input[type=number],.f-item select{
+  width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#FBFBFC;font-size:14px;
+}
+.f-item input:focus,.f-item select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.f-item .unit{font-size:11px;color:var(--muted);margin-left:4px}
+.f-note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
+.check-row{display:flex;align-items:flex-start;gap:9px;margin:9px 0;font-size:13.5px}
+.check-row input{margin-top:3px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+.check-row .cn{color:var(--muted);font-size:11.5px;display:block}
+
+details.adv{border:1px dashed var(--line);border-radius:10px;padding:12px 16px;margin-top:16px;background:#FAFBFC}
+details.adv summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent);list-style:none}
+details.adv summary::before{content:"▸ ";color:var(--muted)}
+details.adv[open] summary::before{content:"▾ "}
+details.adv .adv-body{margin-top:12px}
+
+/* ===== 指导语步骤 / Instruction steps ===== */
+.steps{display:flex;align-items:stretch;gap:0;margin:6px 0 4px;flex-wrap:nowrap}
+.step{flex:1;background:#FAFBFC;border:1px solid var(--line);border-radius:10px;padding:14px 12px;text-align:center;position:relative;min-width:0}
+.step .ico{height:64px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.step .ico svg{width:52px;height:52px}
+.step .t{font-size:13.5px;font-weight:650}
+.step .d{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.45}
+.step-arrow{flex:none;width:34px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.step-arrow svg{width:20px;height:20px}
+@media (max-width:640px){
+  .steps{flex-direction:column;gap:10px}
+  .step-arrow{width:auto;height:18px;transform:rotate(90deg)}
+}
+
+/* ===== 结果区 / Results ===== */
+.metrics{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
+.metric{background:#FAFBFC;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.metric .k{font-size:11.5px;color:var(--muted);line-height:1.4}
+.metric .k .cn{display:block}
+.metric .v{font-size:21px;font-weight:700;margin-top:4px;letter-spacing:.2px}
+.metric .v small{font-size:12px;font-weight:400;color:var(--muted);margin-left:2px}
+.metric.primary{background:var(--accent-soft);border-color:#C9D4F2}
+.metric.primary .v{color:var(--accent)}
+.banner{border-radius:10px;padding:12px 16px;font-size:13px;line-height:1.55;margin-top:14px}
+.banner.warn{background:#FDF3E7;border:1px solid #F0D9B8;color:#7A4B12}
+.banner.info{background:var(--accent-soft);border:1px solid #C9D4F2;color:#23386F}
+
+/* ===== 计时质量报告 / Timing quality ===== */
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:8px}
+.qr-item{background:#FAFBFC;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.qr-item .k{font-size:11.5px;color:var(--muted);line-height:1.4}
+.qr-item .k .cn{display:block}
+.qr-item .v{font-size:18px;font-weight:700;margin-top:3px;letter-spacing:.2px}
+.qr-item .v small{font-size:11.5px;font-weight:400;color:var(--muted);margin-left:2px}
+.qr-item.bad{background:#FBF0F0;border-color:#EDC9C9}
+.qr-item.bad .v{color:var(--bad)}
+.qr-note{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.65}
+
+.chart-box{width:100%;height:300px;margin-top:8px;position:relative}
+.chart-box canvas{width:100%;height:100%;display:block}
+.chart-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.legend-dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* ===== 数据表 / Table ===== */
+.tbl-wrap{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px}
+table.tbl{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
+table.tbl th,table.tbl td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table.tbl th{position:sticky;top:0;background:#F2F4F8;font-weight:650;z-index:1}
+table.tbl tr:last-child td{border-bottom:none}
+table.tbl td.num,table.tbl th.num{text-align:right;font-variant-numeric:tabular-nums}
+table.tbl tr:hover td{background:#FAFBFC}
+
+/* ===== 任务舞台 / Task stage ===== */
+#view-task{position:fixed;inset:0;z-index:60;background:var(--task-bg);color:var(--task-ink)}
+#task-hud{position:absolute;top:0;left:0;right:0;padding:16px 22px;display:flex;align-items:center;gap:14px;z-index:2}
+#task-hud .left{font-size:13px;color:var(--task-muted);line-height:1.4}
+#task-hud .left .cn{display:block;font-size:11px}
+#task-hud .right{margin-left:auto;display:flex;align-items:center;gap:12px}
+#hud-rate{font-size:11px;color:var(--task-muted);font-variant-numeric:tabular-nums}
+#progress-track{position:absolute;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,.08)}
+#progress-fill{height:100%;width:0%;background:var(--accent);transition:width .2s linear}
+#stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+/* 触屏反应按钮：默认隐藏，仅触屏设备显示 */
+.touch-controls{display:none;position:fixed;bottom:0;left:0;right:0;z-index:65;padding:18px 24px calc(18px + env(safe-area-inset-bottom));gap:24px;justify-content:space-around}
+@media (hover:none) and (pointer:coarse){.touch-controls{display:flex}}
+.touch-btn{flex:1;max-width:220px;height:84px;font-size:36px;font-weight:600;border:2px solid var(--task-ink);background:rgba(255,255,255,.06);color:var(--task-ink);border-radius:16px;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation;transition:background .08s}
+.touch-btn:active{background:rgba(255,255,255,.22)}
+.touch-hint{display:none}
+@media (hover:none) and (pointer:coarse){.touch-hint{display:block}}
+#fix-cross{width:54px;height:54px;position:relative}
+#fix-cross::before,#fix-cross::after{content:"";position:absolute;background:var(--task-ink);border-radius:2px}
+#fix-cross::before{left:25px;top:4px;width:4px;height:46px}
+#fix-cross::after{left:4px;top:25px;width:46px;height:4px}
+#fix-cross.early-warn::before,#fix-cross.early-warn::after{background:#c63c3c}
+#stim-box{
+  width:170px;height:170px;border-radius:22px;background:var(--task-ink);color:var(--task-bg);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 10px 40px rgba(0,0,0,.45);user-select:none;
+
+}
+#stim-box.stop{box-shadow:0 0 0 9px var(--bad),0 0 46px rgba(198,58,58,.55)}
+#arrow-glyph{font-size:88px;font-weight:800;line-height:1;font-family:"Helvetica Neue",sans-serif}
+#fb-text{position:absolute;bottom:14%;left:0;right:0;text-align:center;font-size:24px;font-weight:650;pointer-events:none;letter-spacing:.3px}
+#fb-text .cn{display:block;font-size:15px;color:var(--task-muted);font-weight:400;margin-top:2px}
+#fb-text.good{color:#7BD1A5}
+#fb-text.bad{color:#F08B8B}
+#end-btn{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:var(--task-ink);border-radius:8px;padding:7px 13px;font-size:13px}
+#end-btn:hover{background:rgba(255,255,255,.13)}
+#end-btn .cn{display:block;font-size:10.5px;opacity:.7}
+/* 任务界面内的全屏失败提示（深色底上的浅色横幅） */
+#view-task #fs-warn{position:absolute;top:64px;left:50%;transform:translateX(-50%);width:min(620px,92%);z-index:70;background:rgba(253,243,231,.96);box-shadow:0 8px 30px rgba(0,0,0,.35)}
+
+/* ===== 模态弹窗 / Modal ===== */
+.modal-mask{position:fixed;inset:0;z-index:1000;background:rgba(16,19,27,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-card{background:var(--card);border-radius:14px;max-width:600px;width:100%;padding:26px 28px;position:relative;max-height:85vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.modal-card h2{font-size:17px;font-weight:700;margin-bottom:10px;padding-right:28px}
+.modal-card .lead{font-size:13.5px;color:var(--muted);margin-bottom:12px;line-height:1.7}
+.modal-card .cite{font-size:12.5px;color:var(--muted);line-height:1.7;background:#FAFBFC;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0}
+.modal-card .btn-row{margin-top:18px;justify-content:flex-end}
+.modal-x{position:absolute;top:12px;right:12px;width:40px;height:40px;border:none;background:transparent;font-size:22px;line-height:1;color:var(--muted);border-radius:10px}
+.modal-x:hover{background:#F2F4F8;color:var(--ink)}
+#drift-msg{font-size:13.5px;line-height:1.7;color:var(--ink);margin-top:6px}
+#drift-msg .cn{display:block;font-size:12.5px;color:var(--muted);margin-top:4px}
+
+/* ===== 休息屏 / Break ===== */
+.break-center{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.break-center h2{font-size:24px;font-weight:700;margin-bottom:6px}
+.break-center .sub{color:var(--muted);font-size:14px;margin-bottom:22px}
+.break-stats{display:flex;gap:28px;margin-bottom:24px;flex-wrap:wrap;justify-content:center}
+.break-stats .m{text-align:center}
+.break-stats .m .v{font-size:26px;font-weight:700;color:var(--accent)}
+.break-stats .m .k{font-size:12px;color:var(--muted)}
+
+/* ===== 其他 / Misc ===== */
+.kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;background:#fff;padding:2px 9px;font-size:14px;font-weight:650;font-family:inherit;min-width:34px;text-align:center}
+.kbd.key-row{display:inline-flex;gap:8px;align-items:center;background:#fff;padding:10px 14px}
+.divider{height:1px;background:var(--line);margin:18px 0}
+.small-note{font-size:12px;color:var(--muted);margin-top:6px}
+details.refs{border-top:1px solid var(--line);padding-top:14px;margin-top:20px}
+details.refs summary{cursor:pointer;font-weight:600;font-size:13.5px;color:var(--accent)}
+details.refs .body{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.7}
+details.refs ol{padding-left:18px}
+.tag{display:inline-block;font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid var(--line);color:var(--muted);margin-right:6px}
+.tag.blue{color:var(--accent);border-color:#C9D4F2;background:var(--accent-soft)}
+@media (max-width:640px){
+  body{font-size:16px}
+  .f-item input[type=text],.f-item input[type=number],.f-item select{font-size:16px}
+  .f-item label{font-size:14px}
+  .f-note,.small-note{font-size:13px}
+  .wrap{padding:18px 14px 44px}
+  .card{padding:18px 16px}
+  .btn{min-height:44px}
+  #stim-box{width:150px;height:150px}
+  #arrow-glyph{font-size:76px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important}
+}
+
+/* ===== Open Cognitive Tasks shared UI system ===== */
+:root{
+  --bg:#F4F5F7; --card:#FFFFFF; --panel:#FFFFFF; --panel-2:#FAFBFC;
+  --ink:#222733; --muted:#61697A; --line:#E3E6EC;
+  --accent:#2B4FC4; --accent-soft:#EDF1FB; --accent-ink:#FFFFFF;
+  --good:#1E7A4F; --ok:#1E7A4F; --bad:#C63A3A; --err:#C63A3A;
+  --warn:#9A641E; --warn-soft:#FDF3E7; --radius:12px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--ink)}
+.btn{border-radius:9px;border-color:var(--line);font-weight:600;transition:background .15s,border-color .15s,color .15s}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{background:#2443A5;border-color:#2443A5}
+.panel,.card,.chart-card,.metric,.qr-item,.tq-metrics{border-color:var(--line);border-radius:12px;box-shadow:none}
+.panel{background:var(--card)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* ===== Results report printing ===== */
+.print-only{display:none}
+@media print{
+  @page{size:A4 portrait;margin:14mm 13mm 16mm}
+  html,body{background:#fff!important;color:#111!important;font-size:10pt!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{margin:0!important}
+  header,#view-setup,#view-instructions,#view-task,#view-break,#license-modal,#drift-modal,.btn-row,button{display:none!important}
+  main{display:block!important}
+  #view-results{display:block!important;position:static!important}
+  #view-results.hidden{display:block!important}
+  #view-results .wrap{max-width:none!important;width:100%!important;padding:0!important;margin:0!important}
+  #view-results .card{border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;margin:0!important;background:#fff!important}
+  #view-results h2{font-size:19pt!important;margin:0 0 4mm!important;color:#111!important}
+  #view-results h3{font-size:12pt!important;margin:5mm 0 2mm!important;break-after:avoid}
+  #view-results .lead,#view-results .small-note,#view-results .qr-note{color:#444!important}
+  #view-results .metrics{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:2mm!important}
+  #view-results .metric,#view-results .qr-item{break-inside:avoid;background:#fff!important;border:1px solid #cfd3da!important;padding:2.5mm!important}
+  #view-results .metric .v{font-size:16pt!important}
+  #view-results .qr-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:2mm!important}
+  #view-results .banner{break-inside:avoid;background:#fff!important;color:#222!important;border:1px solid #cfd3da!important}
+  #view-results .chart-box{height:65mm!important;break-inside:avoid}
+  #view-results canvas{max-width:100%!important}
+  #view-results .chart-legend{font-size:8pt!important}
+  #view-results .tbl-wrap{max-height:none!important;height:auto!important;overflow:visible!important;border:1px solid #cfd3da!important}
+  #view-results table.tbl{font-size:7.5pt!important;table-layout:auto!important;width:100%!important}
+  #view-results table.tbl th,#view-results table.tbl td{position:static!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;padding:1.4mm!important;overflow-wrap:anywhere}
+  #view-results table.tbl th{background:#eef0f3!important}
+  #view-results .section-gap{break-inside:avoid-page}
+  #view-results .section-gap:has(.tbl-wrap){break-inside:auto}
+  #view-results #data-license-note{font-size:8pt!important;border-top:1px solid #ccc;padding-top:3mm;margin-top:5mm!important}
+  #view-results a{color:#111!important;text-decoration:none!important}
+  .print-only{display:block!important}
+  .print-header{border-bottom:1px solid #999;padding-bottom:3mm;margin-bottom:4mm}
+  .print-header .print-sub{font-size:8pt;color:#555}
+  .print-footer{display:block!important;border-top:1px solid #ccc;margin-top:5mm;padding-top:2mm;font-size:7.5pt;color:#555}
+}
+
+/* Shared research report presentation */
+.research-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.research-heading h2{margin:0;font-size:24px}
+.research-heading select{width:auto;padding:5px 8px}
+.research-meta,.research-status{overflow-wrap:anywhere;margin:.65rem 0;color:#485363}
+.research-status{border-inline-start:3px solid #7b8fba;padding-inline-start:.75rem}
+.research-core{margin-block:1rem}
+.research-table{border-collapse:collapse;width:100%;font-size:.88rem}
+.research-table th,.research-table td{padding:.45rem .5rem;border-bottom:1px solid #dbe1eb;text-align:start;overflow-wrap:anywhere}
+.research-table th[scope=row]{font-weight:600}
+.research-trend-label{margin-top:1rem;font-size:1rem}
+.research-trend{width:100%;height:230px;display:block}
+.research-advanced,.research-audit{border-top:1px solid #dbe1eb;padding:.65rem 0;margin-top:.5rem}
+.research-tables details{margin:.45rem 0;padding-inline-start:.6rem}
+.research-report summary,.research-audit summary{cursor:pointer;font-weight:600}
+.research-notice{color:#485363;margin-top:1rem}
+@page{size:A4;margin:13mm}
+@media print{
+  .research-heading select{display:none}
+  .research-trend{height:56mm;break-inside:avoid}
+  .research-table thead{display:table-header-group}
+  .research-table tr{break-inside:avoid}
+  .research-table td,.research-table th{font-size:9pt}
+  details:not([open])> :not(summary){display:none!important}
+  details[open].research-audit,details[open].research-advanced{break-inside:auto}
+  .research-report h3,.research-report summary{break-after:avoid}
+  .research-audit .panel,.research-audit .report-protocol,.research-audit .report-trials{break-before:auto!important;break-inside:auto!important}
+  .open-report-credit{break-before:auto!important}
+}
+
+@media (forced-colors:active){#stim-box.stop{outline:9px solid Highlight}}
+</style>
+</head>
+<body>
+
+<!-- ================= 页头 Header ================= -->
+<header>
+  <div class="inner">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="4" y="4" width="24" height="24" rx="6" fill="none" stroke="#C63A3A" stroke-width="4.5"/>
+        <rect x="11" y="11" width="10" height="10" rx="2.5" fill="#C63A3A"/>
+      </svg>
+      <div>
+        <h1>Open SST <span class="muted" style="font-weight:400">/</span> 停止信号任务测试</h1>
+        <div class="sub">Open, Browser-Based Stop-Signal Task for Response-Inhibition Research · 开放式浏览器停止信号任务研究工具</div>
+        <div class="sub">For research use only · 仅供科研使用 · <b>v3.0.4-data</b> · <a href="https://doi.org/10.5281/zenodo.23099522" target="_blank" rel="noopener" style="color:var(--accent);font-weight:650">Concept DOI: 10.5281/zenodo.23099522</a></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ================= 视图 1：设置 Setup ================= -->
+  <section id="view-setup" class="view">
+    <div class="wrap">
+
+      <div class="card">
+        <h2 class="bi"><span class="en">Participant &amp; Settings</span><span class="cn">被试与基本设置</span></h2>
+        <div class="f-grid" style="margin-top:6px">
+          <div class="f-item">
+            <label>Participant ID<span class="cn">被试编号</span></label>
+            <input type="text" id="cfg-pid" placeholder="e.g. P01 / 如 P01" value="P01">
+          </div>
+          <div class="f-item">
+            <label>Session<span class="cn">测试次数 / 会话</span></label>
+            <input type="text" id="cfg-session" value="1">
+          </div>
+          <div class="f-item">
+            <label>Response Keys<span class="cn">反应按键</span></label>
+            <select id="cfg-keys">
+              <option value="arrows">← → Arrow keys · 方向键</option>
+              <option value="fj">F / J keys · F / J 键</option>
+            </select>
+          </div>
+          <div class="f-item">
+            <label>Stop Signal<span class="cn">停止信号类型</span></label>
+            <select id="cfg-stopsig">
+              <option value="both" selected>Visual + Tone · 视觉 + 声音</option>
+              <option value="visual">Visual only · 仅视觉</option>
+              <option value="audio">Tone only · 仅声音</option>
+            </select>
+          </div>
+        </div>
+
+        <details class="adv" open>
+          <summary>Advanced Parameters · 高级参数</summary>
+          <div class="adv-body">
+            <div class="f-grid">
+              <div class="f-item">
+                <label>Go Familiarization Trials<span class="cn">Go 熟悉练习次数</span></label>
+                <input type="number" id="cfg-gopractice" value="10" min="0" max="40" step="1">
+              </div>
+              <div class="f-item">
+                <label>Mixed Practice Trials<span class="cn">混合练习试次数</span></label>
+                <input type="number" id="cfg-practice" value="24" min="8" max="100" step="1">
+              </div>
+              <div class="f-item">
+                <label>Trials per Block<span class="cn">每段试次数（正式）</span></label>
+                <input type="number" id="cfg-tpb" value="60" min="20" max="200" step="1">
+              </div>
+              <div class="f-item">
+                <label>Number of Blocks<span class="cn">段数（正式）</span></label>
+                <input type="number" id="cfg-blocks" value="4" min="1" max="8" step="1">
+              </div>
+              <div class="f-item">
+                <label>Stop Trial Probability<span class="cn">停止试次比例</span></label>
+                <input type="number" id="cfg-stopprob" value="0.25" min="0.1" max="0.5" step="0.05">
+              </div>
+              <div class="f-item">
+                <label>Initial SSD (ms)<span class="cn">初始停止信号延迟</span></label>
+                <input type="number" id="cfg-ssdinit" value="250" min="50" max="900" step="10">
+              </div>
+              <div class="f-item">
+                <label>SSD Step (ms)<span class="cn">SSD 阶梯步长</span></label>
+                <input type="number" id="cfg-ssdstep" value="50" min="10" max="150" step="10">
+              </div>
+              <div class="f-item">
+                <label>SSD Range (ms)<span class="cn">SSD 上下限</span></label>
+                <div style="display:flex;gap:6px">
+                  <input type="number" id="cfg-ssdmin" value="50" min="10" max="500" step="10" style="flex:1">
+                  <span style="line-height:38px;color:var(--muted)">–</span>
+                  <input type="number" id="cfg-ssdmax" value="1000" min="200" max="1500" step="50" style="flex:1">
+                </div>
+              </div>
+              <div class="f-item">
+                <label>Max Response Window (ms)<span class="cn">最大反应窗口</span></label>
+                <input type="number" id="cfg-maxrt" value="1250" min="600" max="2500" step="50">
+              </div>
+              <div class="f-item">
+                <label>Fixation (ms)<span class="cn">注视点时长</span></label>
+                <input type="number" id="cfg-fix" value="500" min="200" max="1500" step="50">
+              </div>
+              <div class="f-item">
+                <label>ITI Range (ms)<span class="cn">试次间隔（随机抖动）</span></label>
+                <div style="display:flex;gap:6px">
+                  <input type="number" id="cfg-iti1" value="800" min="200" max="2000" step="100" style="flex:1">
+                  <span style="line-height:38px;color:var(--muted)">–</span>
+                  <input type="number" id="cfg-iti2" value="1200" min="300" max="3000" step="100" style="flex:1">
+                </div>
+              </div>
+            </div>
+            <div class="check-row">
+              <input type="checkbox" id="cfg-sepssd" checked>
+              <div><span>Separate staircases per direction · 左右方向独立阶梯</span></div>
+            </div>
+            <div class="check-row">
+              <input type="checkbox" id="cfg-mainfb">
+              <div><span>Error feedback in main task (optional) · 正式阶段错误反馈（可选）</span></div>
+            </div>
+            <div class="btn-row" style="margin-top:12px">
+              <button class="btn sm" id="btn-resetcfg"><span class="en">Reset to Defaults</span><span class="cn">恢复默认值</span></button>
+            </div>
+          </div>
+        </details>
+
+        <p class="f-note" id="setup-timing-note"></p>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-start"><span class="en">Start — Instructions</span><span class="cn">开始 — 进入指导语</span></button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ================= 视图 2：指导语 Instructions ================= -->
+  <section id="view-instructions" class="view hidden">
+    <div class="wrap">
+
+      <div class="card">
+        <h2 class="bi"><span class="en">Task Instructions</span><span class="cn">任务指导语</span></h2>
+        <p class="lead">Please read carefully. · 请仔细阅读。</p>
+
+        <div class="card" style="background:var(--surface-2);padding:14px;margin-top:10px">
+          <h3 style="margin:0 0 8px">Task sequence · 任务流程</h3>
+          <p id="instruction-sequence" style="margin:0;line-height:1.8"></p>
+          <p id="inst-stop-desc" style="margin:8px 0 0;color:var(--muted)"></p>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="f-grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+          <div>
+            <h3 class="bi"><span class="en">Response Keys</span><span class="cn">反应按键</span></h3>
+            <div id="keys-display" class="kbd key-row" style="margin-top:6px"></div>
+            <p class="small-note">Use your index fingers. · 请使用食指，保持双手放在键盘上。</p>
+            <p class="small-note touch-hint" style="margin-top:4px">On touchscreens, tap the ← / → buttons at the bottom. · 触屏设备请点击屏幕底部的 ← / → 按钮。</p>
+          </div>
+          <div>
+            <h3 class="bi"><span class="en">Task rules</span><span class="cn">任务规则</span></h3>
+            <ul style="font-size:13.5px;padding-left:18px;line-height:1.9">
+              <li>Respond to every Go arrow as quickly and accurately as possible. <span class="muted">每次出现 Go 箭头时，尽可能快速且准确地按键。</span></li>
+              <li id="inst-rule2">Withhold your response when the configured Stop signal occurs. <span class="muted">出现本实验设定的停止信号时，不要按键。</span></li>
+              <li>Do not wait for or anticipate a Stop signal. <span class="muted">不要等待或预判停止信号。</span></li>
+              <li>Keep your eyes on the center of the screen and maintain the same response strategy throughout. <span class="muted">注视屏幕中央，并在整个任务中保持一致的反应策略。</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <p class="f-note" style="margin-top:14px" id="inst-ssd-note"></p>
+        <p class="f-note" style="margin-top:8px" id="audio-preflight-note">Audio check is required only when an auditory stop signal is selected. · 仅选择听觉停止信号时需要进行音频检查。</p>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn sm" id="btn-audio-test" type="button">Test stop tone · 测试停止提示音</button>
+          <span id="audio-test-status" class="small-note" aria-live="polite">Not tested · 尚未测试</span>
+          <label class="small-note" style="display:flex;align-items:center;gap:7px">
+            <input type="checkbox" id="audio-confirm">
+            I can clearly hear the test tone · 我能清楚听到测试提示音
+          </label>
+        </div> 的试次会出现停止信号（变红并伴随提示音）。它在箭头出现后延迟一段时间才出现——这段间隔（SSD，停止信号延迟）会随你的表现自动调整，属于任务设计的一部分，不是故障。你应当在约一半的停止试次中成功抑制；间隔会相应变长或缩短以维持这一比例。</p>
+
+        <div class="btn-row">
+          <button class="btn primary" id="btn-practice"><span class="en">Start Practice</span><span class="cn">开始练习</span></button>
+          <button class="btn" id="btn-skip"><span class="en">Skip Practice</span><span class="cn">跳过练习</span></button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ================= 视图 3：任务 Task ================= -->
+  <section id="view-task" class="view hidden">
+    <div id="progress-track"><div id="progress-fill"></div></div>
+    <div id="task-hud">
+      <div class="left" id="task-progress">Trial <b id="hud-trial">1</b> / <span id="hud-total">0</span> · Block <span id="hud-block">1</span> / <span id="hud-blocks">0</span><span class="cn" id="hud-phase-cn">正式实验</span><span class="cn" id="hud-rate"></span></div>
+      <div class="right"><button id="end-btn">End Task<span class="cn">结束实验</span></button></div>
+    </div>
+    <div id="fs-warn" class="banner warn hidden">
+      <b>Fullscreen unavailable · 未能进入全屏。</b>
+      计时精度不受影响，但建议在实验期间保持窗口前台且不切换标签页——窗口失焦会触发浏览器计时节流，实验将自动终止。
+    </div>
+    <div id="stage">
+      <div id="fix-cross" class="hidden"></div>
+      <div id="stim-box" class="hidden"><span id="arrow-glyph">→</span></div>
+      <div id="fb-text" class="hidden"></div>
+    </div>
+    <div class="touch-controls" id="touch-controls">
+      <button class="touch-btn" id="touch-left" aria-label="Left response">←</button>
+      <button class="touch-btn" id="touch-right" aria-label="Right response">→</button>
+    </div>
+  </section>
+
+  <!-- ================= 视图 4：段间休息 Break ================= -->
+  <section id="view-break" class="view hidden">
+    <div class="wrap">
+      <div class="break-center">
+        <h2 id="break-title">Short Break · 休息一下</h2>
+        <div class="sub">Block <span id="break-done">1</span> of <span id="break-total">3</span> finished · 已完成第 <span id="break-done-cn">1</span> 段，共 <span id="break-total-cn">3</span> 段</div>
+        <div class="break-stats">
+          <div class="m"><div class="v" id="break-rt">—</div><div class="k">Go RT (ms) · 平均反应时</div></div>
+          <div class="m"><div class="v" id="break-acc">—</div><div class="k">Go Accuracy · Go 正确率</div></div>
+          <div class="m"><div class="v" id="break-omit">—</div><div class="k">Go Omissions · Go 遗漏数</div></div>
+          <div class="m"><div class="v" id="break-stop">—</div><div class="k">Stop Success · 停止成功率</div></div>
+          <div class="m"><div class="v" id="break-presp">—</div><div class="k">P(respond) · 反应概率</div></div>
+        </div>
+        <p class="f-note">Reminder 提醒：请保持快速准确反应，不要等待停止信号；Go 遗漏应接近 0，P(respond) 应接近 50%。</p>
+        <div class="btn-row" style="justify-content:center">
+          <button class="btn primary" id="btn-continue"><span class="en">Continue</span><span class="cn">继续</span></button>
+          <button class="btn hidden" id="btn-repeat"><span class="en">Repeat Practice</span><span class="cn">重做练习</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 视图 5：结果 Results ================= -->
+  <section id="view-results" class="view hidden">
+    <div class="wrap wide">
+
+      <div class="card">
+        <div class="print-only print-header">
+          <h1 style="font-size:19pt;margin:0 0 2mm">Open SST — Results Report</h1>
+          <div class="print-sub">Stop-Signal Task · Research report · Generated from the current results view</div>
+        </div>
+<section class="research-report">
+  <div class="research-heading"><h2>结果报告</h2><select aria-label="报告语言"><option value="zh">中文</option><option value="en">English</option></select></div>
+  <p class="research-meta"></p>
+  <p class="research-status" role="status"></p>
+  <table class="research-core research-table" aria-label="Core metrics"><tbody></tbody></table>
+  <h3 class="research-trend-label"></h3>
+  <canvas class="research-trend" role="img"></canvas>
+  <details class="research-advanced"><summary>分布、时间与条件分析</summary><div class="research-tables"></div></details>
+</section>
+<details class="research-audit "><summary>技术与协议审计</summary>
+        <div class="section-gap">
+          <h3 class="bi"><span class="en">Timing Quality Report</span><span class="cn">计时质量报告</span></h3>
+          <p class="lead" id="timing-lead">rAF 回调驱动刺激调度；以下是浏览器回调间隔与试次关联审计，不等同于物理显示器上屏测量。</p>
+          <div class="qr-grid" id="qr-grid"></div>
+          <p class="qr-note" id="timing-note"></p>
+        </div>
+
+        <div class="section-gap">
+          <h3 class="bi"><span class="en">SSRT Calculation Audit</span><span class="cn">SSRT 计算审计</span></h3>
+          <div class="banner info" id="ssrt-audit"></div>
+        </div>
+        <div class="section-gap">
+          <h3 class="bi"><span class="en">SSD Staircase Audit</span><span class="cn">SSD 阶梯逐次审计</span></h3>
+          <div class="banner info" id="staircase-audit"></div>
+        </div>
+
+        <div class="section-gap">
+          <h3 class="bi"><span class="en">Go-Trial RT Distribution</span><span class="cn">Go 试次反应时分布</span></h3>
+          <div class="chart-box"><canvas id="rt-chart"></canvas></div>
+          <div class="chart-legend">
+            <span><span class="legend-dot" style="background:#2B4FC4"></span>Responded Go RT · 有反应 Go 反应时</span>
+            <span><span class="legend-dot" style="background:#C63A3A"></span>Failed Stop RT (including pre-signal) · 停止失败反应时（含信号前）</span>
+          </div>
+        </div>
+
+</details>
+<details class="research-audit research-trials"><summary>逐试次记录</summary>
+        <div class="section-gap">
+          <h3 class="bi"><span class="en">Trial Data</span><span class="cn">逐试次数据</span></h3>
+          <div class="tbl-wrap"><table class="tbl" id="trial-table">
+            <colgroup>
+              <col style="width:7%"><col style="width:9%"><col style="width:10%"><col style="width:10%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:19%"><col style="width:12%">
+            </colgroup>
+            <thead><tr>
+              <th>#</th>
+              <th>Phase<br>阶段</th>
+              <th>Type<br>类型</th>
+              <th>Dir<br>方向</th>
+              <th class="num">SSD plan<br>计划</th>
+              <th class="num">SSD act<br>实际</th>
+              <th class="num">RT<br>反应时</th>
+              <th>Outcome<br>结果</th>
+              <th>Resp<br>按键</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table></div>
+          <p class="small-note" id="tbl-note"></p>
+          <p class="small-note">One CSV contains metadata, configuration, analysis summary, trial records, frame records and break durations. · 单个 CSV 包含元数据、配置、统计摘要、逐试次、逐帧及休息记录。</p>
+        </div>
+
+</details>
+        <div class="btn-row">
+          <button class="btn" id="btn-print-report" type="button"><span class="en">Print report</span><span class="cn">打印结果报告</span></button>
+          <button class="btn good" id="btn-export-all"><span class="en">Export complete dataset (CSV)</span><span class="cn">导出完整数据（单个 CSV）</span></button>
+          <button class="btn" id="btn-restart"><span class="en">Run Again</span><span class="cn">重新开始</span></button>
+        </div>
+
+<p class="research-notice">仅供科研使用，未完成临床验证，不用于独立诊断。</p>
+        <p class="small-note" id="data-license-note" style="margin-top:16px;line-height:1.75">
+          <b>Project &amp; License · 项目与许可：</b> Open SST is a browser-based Stop-Signal Task for response-inhibition research. Project Concept DOI (all versions): <a href="https://doi.org/10.5281/zenodo.23099522" target="_blank" rel="noopener">10.5281/zenodo.23099522</a>. Licensed under CC BY 4.0; reuse requires attribution. · 本 DOI 指向项目的全部版本；采用 CC BY 4.0，复用须注明来源。
+        </p>
+        <div class="print-only print-footer">
+          Open SST v3.0.4-data · For research use only · Browser timestamps are software callback estimates, not photodiode-measured physical display onset.
+          Project Concept DOI: https://doi.org/10.5281/zenodo.23099522 · Methodology: https://doi.org/10.7554/eLife.46323
+        </div>
+      </div>
+
+    </div>
+  </section>
+</main>
+
+<!-- ================= 许可确认弹窗 License Consent (首次打开即显示) ================= -->
+<div id="license-modal" class="modal-mask" role="dialog" aria-modal="true" aria-labelledby="license-title">
+  <div class="modal-card">
+    <button class="modal-x" id="license-close" aria-label="Close">×</button>
+    <h2 id="license-title">License · 许可协议</h2>
+    <p class="lead">
+      <span class="en"><b>CC BY 4.0.</b> Reuse requires attribution to the original author. Project record (Concept DOI; all versions): <a href="https://doi.org/10.5281/zenodo.23099522" target="_blank" rel="noopener">10.5281/zenodo.23099522</a>.</span>
+      <span class="cn" style="color:var(--muted);display:block;margin-top:6px">CC BY 4.0 协议。复用须注明来源。上述 Concept DOI 指向 Open SST 项目的全部版本。</span>
+    </p>
+    <div class="btn-row">
+      <button class="btn primary" id="license-agree"><span class="en">I Agree</span><span class="cn">我已知晓并同意</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 计时漂移提示弹窗 Timing Drift Dialog ================= -->
+<div id="drift-modal" class="modal-mask hidden" role="alertdialog" aria-modal="true" aria-labelledby="drift-title">
+  <div class="modal-card">
+    <h2 id="drift-title">Timing Drift Detected · 检测到严重计时漂移</h2>
+    <div id="drift-msg">
+      <span id="drift-msg-en">A severe timing drift was detected (frame delay over the tolerance threshold). Trial timing during the drift is no longer reliable — data collected after this point may be unusable. You may continue (affected trials are marked as interrupted and excluded from statistics) or stop and review the data collected so far.</span>
+      <span class="cn">实验过程中检测到严重计时漂移（帧延迟超过容差阈值），漂移期间的试次计时已不可靠，此后的数据可能已不可用。你可以选择继续实验（漂移影响到的试次将被标记为"已中断"、不参与统计），或停止并查看已采集的数据。</span>
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" id="drift-continue"><span class="en">Continue Experiment</span><span class="cn">继续实验</span></button>
+      <button class="btn" id="drift-stop"><span class="en">Stop &amp; View Results</span><span class="cn">停止并查看结果</span></button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+'use strict';
+/* Pure descriptive statistics and metric records. All rates are proportions. */
+const Stats = (() => {
+  const version = '2026.12.6';
+  const F = Number.isFinite;
+  const avg = xs => xs.length ? xs.reduce((a,b) => a+b,0)/xs.length : null;
+  const rate = (k,n) => n > 0 ? k/n : null;
+  const q = (ordered,p) => {
+    if (!ordered.length) return null;
+    const pos = p * (ordered.length-1), i = Math.floor(pos);
+    return ordered[i] + (ordered[Math.ceil(pos)]-ordered[i])*(pos-i);
+  };
+  function wilson(k,n) {
+    if (!n) return [null,null];
+    const p=k/n, z=1.959963984540054, f=1+z*z/n;
+    const c=(p+z*z/(2*n))/f, h=z*Math.sqrt((p*(1-p)+z*z/(4*n))/n)/f;
+    return [Math.max(0,c-h),Math.min(1,c+h)];
+  }
+  function dist(xs) {
+    const ordered = xs.filter(F).sort((a,b)=>a-b);
+    const n=ordered.length, mean=avg(ordered), med=q(ordered,.5);
+    const moments = [2,3,4].map(power=>avg(ordered.map(x=>(x-mean)**power)));
+    const [m2,m3,m4] = moments;
+    const sd = n>1 ? Math.sqrt(m2*n/(n-1)) : null;
+    const quantiles = Object.fromEntries([10,25,50,75,90,95].map(p=>['p'+p,q(ordered,p/100)]));
+    return {
+      n, mean, median:med, sd, cv:F(sd)&&mean>0?sd/mean:null, ...quantiles,
+      iqr:n?quantiles.p75-quantiles.p25:null,
+      mad:q(ordered.map(x=>Math.abs(x-med)).sort((a,b)=>a-b),.5),
+      skewness:n>2&&m2>0 ? Math.sqrt(n*(n-1))/(n-2)*m3/(m2**1.5) : null,
+      excess_kurtosis:n>3&&m2>0 ? (n-1)/((n-2)*(n-3))*((n+1)*(m4/(m2*m2)-3)+6) : null,
+      p90_minus_p50:n?quantiles.p90-med:null
+    };
+  }
+  function metric(id, estimate, unit, n, options={}) {
+    const [lo,hi]=options.ci || [null,null], value=F(estimate)?estimate:null;
+    return {
+      metric_id:id, estimate:value, unit, n, denominator:options.denominator ?? null,
+      ci_low:lo, ci_high:hi, ci_method:lo===null ? null : 'wilson_95_descriptive',
+      status:options.status || (value===null ? 'not_applicable' : 'valid'),
+      reason:options.reason || (value===null ? 'insufficient_observations' : null),
+      algorithm_version:version, analysis_set_id:options.set || 'completed_valid',
+      condition_type:options.type || 'overall', condition_value:String(options.condition ?? ''),
+      window_start_s:options.start ?? null, window_end_s:options.end ?? null
+    };
+  }
+  function scope(record, context) {
+    return {...record, condition_type:context.type, condition_value:String(context.condition),
+      window_start_s:context.start ?? null, window_end_s:context.end ?? null};
+  }
+  function proportion(id,k,n,options={}) {
+    return metric(id,rate(k,n),'proportion',n,{...options,denominator:n,ci:options.ci===false?null:wilson(k,n)});
+  }
+  function distributions(xs, set='correct_rt') {
+    const d=dist(xs);
+    return Object.entries(d).filter(([k])=>k!=='n').map(([k,v])=>
+      metric('rt_'+k,v,['cv','skewness','excess_kurtosis'].includes(k)?'ratio':'ms',d.n,{set}));
+  }
+  function slope(points) {
+    if (points.length<2) return null;
+    const mx=avg(points.map(p=>p[0])), my=avg(points.map(p=>p[1]));
+    const xx=points.reduce((s,[x])=>s+(x-mx)**2,0);
+    return xx>0 ? points.reduce((s,[x,y])=>s+(x-mx)*(y-my),0)/xx : null;
+  }
+  function groups(rows,key) {
+    const result=new Map();
+    for (const row of rows) {
+      const k=key(row);
+      if (k==null) continue;
+      if (!result.has(k)) result.set(k,[]);
+      result.get(k).push(row);
+    }
+    return result;
+  }
+  function adjacent(a,b) {
+    return a && b && a.block===b.block && a.segment===b.segment && b.ordinal===a.ordinal+1;
+  }
+  function temporal(rows, getRt, summarize, {position, plannedCount, comparable=()=>true}) {
+    const out=[], seconds=x=>F(x.activeOnsetMs)?x.activeOnsetMs/1000:null;
+    const sorted=rows.filter(x=>F(seconds(x))).sort((a,b)=>seconds(a)-seconds(b));
+    const hits=sorted.filter(x=>F(getRt(x)));
+    const times=hits.map(x=>[seconds(x)/60,getRt(x)]);
+    out.push(metric('rt_time_slope',slope(times),'ms/min',times.length,{set:'correct_rt',status:times.length>=2?'caution':undefined,reason:times.length>=2?'descriptive_time_trend':undefined}));
+    const diffs=[];
+    for (let i=1;i<rows.length;i++) {
+      const a=rows[i-1], b=rows[i], x=getRt(a), y=getRt(b);
+      if (F(x) && F(y) && adjacent(a,b) && comparable(a,b)) diffs.push((y-x)**2);
+    }
+    out.push(metric('rt_rmssd',diffs.length?Math.sqrt(avg(diffs)):null,'ms',diffs.length,{set:'adjacent_correct_rt'}));
+    const push=(type,condition,xs,bounds)=> {
+      const observed=xs.map(seconds).filter(F);
+      const range=bounds || (observed.length?{start:Math.min(...observed),end:Math.max(...observed)}:{});
+      out.push(...summarize(xs).map(m=>scope(m,{type,condition,...range})));
+      if (bounds) out.push(metric('window_coverage_s',observed.length?Math.max(...observed)-Math.min(...observed):null,
+        's',observed.length,{type,condition,...range,set:'eligible_observed_onsets'}));
+    };
+    if (F(plannedCount) && plannedCount>0) {
+      const positioned=rows.filter(x=>Number.isInteger(position(x)) && position(x)>=0 && position(x)<plannedCount);
+      const mid=Math.ceil(plannedCount/2);
+      push('half','first',positioned.filter(x=>position(x)<mid));
+      push('half','second',positioned.filter(x=>position(x)>=mid));
+    }
+    for (const [block,xs] of groups(rows,x=>x.block)) push('block',block,xs);
+    for (const [bin,xs] of groups(sorted,x=>Math.floor(seconds(x)/60)))
+      push('fixed_60s',bin*60,xs,{start:bin*60,end:bin*60+60});
+    const bins=groups(sorted,x=>Math.floor(seconds(x)/30)*30);
+    const starts=new Set();
+    for (const bin of bins.keys()) { if (bin>=30) starts.add(bin-30); starts.add(bin); }
+    for (const start of [...starts].sort((a,b)=>a-b))
+      push('rolling_60s_step_30s',start,[...(bins.get(start)||[]),...(bins.get(start+30)||[])],{start,end:start+60});
+    const blockMetrics=out.filter(m=>m.condition_type==='block');
+    for (const id of ['rt_sd','omission_rate','commission_rate','go_omission_rate','stop_response_probability']) {
+      const points=blockMetrics.filter(m=>m.metric_id===id&&F(m.estimate)&&F(m.window_start_s)&&F(m.window_end_s)).map(m=>[(m.window_start_s+m.window_end_s)/120,m.estimate]);
+      if (points.length>=2) out.push(metric(id+'_time_slope',slope(points),id==='rt_sd'?'ms/min':'proportion/min',points.length,
+        {set:'block_level_valid',status:'caution',reason:'descriptive_time_trend'}));
+    }
+    return out;
+  }
+  function dynamics(rows, getRt, runs, comparable=()=>true) {
+    const output=[], chains=[];
+    for (const row of rows) {
+      const chain=chains.at(-1);
+      if (chain && adjacent(chain.at(-1),row)) chain.push(row);
+      else chains.push([row]);
+    }
+    const ordered=rows.map(getRt).filter(F).sort((a,b)=>a-b);
+    const threshold=q(ordered,.9), count=ordered.filter(rt=>rt>threshold).length;
+    const slow={set:'correct_rt',status:ordered.length?'caution':'not_applicable',
+      reason:ordered.length?'within_session_p90':'insufficient_observations'};
+    output.push(metric('slow_rt_threshold_ms',threshold,'ms',ordered.length,slow),
+      metric('slow_rt_n',ordered.length?count:null,'count',ordered.length,{...slow,denominator:ordered.length}),
+      proportion('slow_rt_rate',count,ordered.length,{...slow,ci:false}));
+    for (let lag=1;lag<=5;lag++) {
+      const pairs=[];
+      for (const chain of chains) {
+        for (let i=lag;i<chain.length;i++) {
+          const a=chain[i-lag], b=chain[i], x=getRt(a), y=getRt(b);
+          if (F(x) && F(y) && comparable(a,b)) pairs.push([x,y]);
+        }
+      }
+      const n=pairs.length, mx=avg(pairs.map(p=>p[0])), my=avg(pairs.map(p=>p[1]));
+      const xx=pairs.reduce((sum,[x])=>sum+(x-mx)**2,0), yy=pairs.reduce((sum,[,y])=>sum+(y-my)**2,0);
+      const xy=pairs.reduce((sum,[x,y])=>sum+(x-mx)*(y-my),0);
+      const correlation=n>=3 && xx>0 && yy>0 ? Math.min(1,Math.max(-1,xy/Math.sqrt(xx*yy))) : null;
+      output.push(metric('rt_autocorrelation',correlation,'ratio',n,{type:'trial_lag',condition:lag,set:'eligible_uncompressed_positions',
+        status:correlation===null?'not_applicable':'caution',
+        reason:correlation===null?(n<3?'insufficient_pairs':'constant_pair_series'):'descriptive_dependent_pairs'}));
+    }
+    for (const {key,opportunity,error} of runs) {
+      const lengths=[];
+      let n=0;
+      for (const chain of chains) {
+        let first=null, length=0;
+        function flush() {
+          if (length) lengths.push({first,length});
+          first=null; length=0;
+        }
+        for (const row of chain) {
+          if (!opportunity(row)) continue;
+          n++;
+          if (error(row)) { first ||= row; length++; }
+          else flush();
+        }
+        flush();
+      }
+      const opts={type:'error_sequence',condition:key,set:'eligible_opportunities',denominator:n};
+      output.push(metric('error_run_n',n?lengths.length:null,'count',n,opts),
+        metric('error_run_longest',n?Math.max(0,...lengths.map(r=>r.length)):null,'count',n,opts));
+      for (const [length,items] of groups(lengths,r=>r.length))
+        output.push(metric('error_run_length_n',items.length,'count',lengths.length,
+          {...opts,type:'error_sequence_length',condition:key+'/'+length,denominator:lengths.length}));
+      for (const {first,length} of lengths)
+        output.push(metric('error_run_length',length,'count',length,
+          {...opts,type:'error_sequence_start',condition:[key,first.block,first.ordinal+1].join('/'),denominator:null}));
+    }
+    return output;
+  }
+  function matched(rows, classify, getRt, isCorrect, condition, nextEligible=()=>true) {
+    const comparisons=[], baselines=[];
+    for (let i=1;i<rows.length;i++) {
+      const a=rows[i-1], b=rows[i];
+      if (!adjacent(a,b) || !nextEligible(b)) continue;
+      const label=classify(a);
+      if (!label) continue;
+      const item={a,b,label,key:[a.block,a.segment,condition(a),condition(b)].join('|')};
+      (label==='reference'?baselines:comparisons).push(item);
+    }
+    const used=new Set(), records=[];
+    const byCondition=groups(baselines,x=>x.key);
+    for (const [label,items] of groups(comparisons,x=>x.label)) {
+      used.clear();
+      const differences=[], prePost=[], accuracy=[];
+      for (const x of items) {
+        const refs=(byCondition.get(x.key)||[]).filter(r=>!used.has(r) && Math.abs(r.b.ordinal-x.b.ordinal)>1);
+        const nearest=refs.reduce((best,r)=>!best || Math.abs(r.b.ordinal-x.b.ordinal)<Math.abs(best.b.ordinal-x.b.ordinal)?r:best,null);
+        if (!nearest) continue;
+        used.add(nearest);
+        const a=getRt(x.b), b=getRt(nearest.b);
+        if (F(a) && F(b)) differences.push(a-b);
+        accuracy.push(Number(isCorrect(x.b))-Number(isCorrect(nearest.b)));
+        const previous=rows[rows.indexOf(x.a)-1];
+        if (adjacent(previous,x.a) && condition(previous)===condition(x.b) && F(a) && F(getRt(previous)))
+          prePost.push(a-getRt(previous));
+      }
+      const opts={set:'condition_matched_adjacent',type:'previous_outcome',condition:label,reason:'descriptive_time_and_selection_confound'};
+      for (const [id,values,unit] of [['post_rt_difference',differences,'ms'],['post_minus_pre_rt',prePost,'ms'],['post_accuracy_difference',accuracy,'proportion']])
+        records.push(metric(id,avg(values),unit,values.length,{...opts,status:values.length?'caution':'not_applicable'}));
+    }
+    const errors = new Set(['miss','fa','omission','wrong','fail','early']);
+    let pairs=0, clusters=0;
+    for (let i=1;i<rows.length;i++) {
+      if (!adjacent(rows[i-1],rows[i]) || !errors.has(rows[i-1].outcome)) continue;
+      pairs++;
+      if (errors.has(rows[i].outcome)) clusters++;
+    }
+    records.push(proportion('error_after_error',clusters,pairs,{set:'adjacent_after_error',ci:false,status:pairs?'caution':undefined,reason:pairs?'dependent_adjacencies':undefined}));
+    return records;
+  }
+  return {version, avg, rate, q, wilson, dist, metric, scope, proportion, distributions, slope, groups, adjacent, temporal, dynamics, matched};
+})();
+
+/* Long CSV extensions. Keep original columns first for existing importers. */
+const Csv = (() => {
+  const common=['schema_version','protocol_id','protocol_version','protocol_fingerprint','session_uid',
+    'session_started_utc','test_mode','seed','participant_id'];
+  const metricFields=['metric_id','estimate','unit','n','denominator','ci_low','ci_high','ci_method','status','reason',
+    'algorithm_version','analysis_set_id','condition_type','condition_value','window_start_s','window_end_s'];
+  function build(head, session, rows) {
+    const columns=[...new Set([...head,...common,...Data.trialFields,...metricFields])];
+    const base={schema_version:Data.schema,protocol_id:session.protocol,protocol_version:session.protocol.split('-v').at(-1),
+      protocol_fingerprint:session.fingerprint,session_uid:session.id,session_started_utc:session.started,
+      test_mode:session.mode,seed:session.seed,participant_id:session.participant};
+    return Data.csv(columns,rows.map(row=>({...base,...row})));
+  }
+  function timingFlags(trials,tasks,getStart,getEnd) {
+    const flagged=new Map();
+    for (const trial of trials) {
+      const lo=getStart(trial), hi=getEnd(trial);
+      const flags=[];
+      if (Number.isFinite(lo) && Number.isFinite(hi) && tasks.some(task=>task.event_end_perf_ms>lo && task.event_time_perf_ms<hi))
+        flags.push('long_task_overlap');
+      if (trial.longFrameCount>0) flags.push('long_frame');
+      if (trial.cadenceChanged) flags.push('raf_cadence_shift');
+      if (trial.audioTiming?.mapping==='unavailable' || trial.audioOk && !Number.isFinite(trial.audioOutput)) flags.push('unmapped_audio');
+      if (flags.length) flagged.set(trial.id, flags.join('|'));
+    }
+    return flagged;
+  }
+  function quality(trials, metrics, session, plannedFormal, formalPhase) {
+    const expected=trials.filter(t=>t.kind!=='extra'&&t.phase===formalPhase);
+    const records=Object.fromEntries(['completed','technical_invalid','interrupted','not_presented','presented','planned'].map(k=>[k,0]));
+    const ids=new Set(), issues=[];
+    for (const t of trials) {
+      if (t.kind==='extra') continue;
+      if (!t.id || ids.has(t.id)) issues.push('missing_or_duplicate_trial_id');
+      ids.add(t.id);
+      if (t.phase===formalPhase) {
+        const state=Data.state(t);
+        if (Object.hasOwn(records,state)) records[state]++;
+        else issues.push('unknown_trial_state');
+      }
+    }
+    if (expected.length!==plannedFormal) issues.push('formal_count_differs_from_protocol');
+    if (records.presented || records.planned) issues.push('open_state_at_report');
+    if (session.inputs.some(e=>e.trial_id&&!ids.has(e.trial_id))) issues.push('unlinked_input');
+    for (const t of expected.filter(Data.eligible)) {
+      const onset=t.softwareOnset??t.t0, close=t.responseWindowClosedAt??t.windowEndAt;
+      if (!Number.isFinite(onset)||!Number.isFinite(close)||onset>close) issues.push('invalid_trial_time_order');
+      const allowed=t.kind==='probe'?(t.isGo?['hit','miss']:['fa','cr']):t.kind==='cue'?['cue_ok','premature']:
+        t.type==='go'?['correct','wrong','omission']:['success','fail','early'];
+      if (!allowed.includes(t.outcome)) issues.push('outcome_and_class_mismatch');
+    }
+    for (const m of metrics) if (m.n<0 || m.denominator<0 || (m.estimate!==null && !Number.isFinite(m.estimate)))
+      issues.push('invalid_metric_record');
+    const technicalStatus=!records.completed?'invalid':issues.length || records.completed!==plannedFormal?'review':'completed';
+    return {records,plannedFormal,issues:[...new Set(issues)],inputs:session.inputs.length,technicalStatus};
+  }
+  function extraRows(session, metrics, q, parameter) {
+    const entries=[];
+    for (const [k,v] of Object.entries(session.device)) entries.push(parameter('metadata',k,v));
+    for (const k of Object.keys(q.records)) entries.push(parameter('quality','formal_'+k,q.records[k]));
+    entries.push(parameter('quality','formal_expected',q.plannedFormal),parameter('quality','integrity_flags',q.issues.join('|')),
+      parameter('quality','technical_quality',q.technicalStatus),parameter('metadata','clinical_validation','unvalidated'));
+    for (const [k,items] of Stats.groups(session.inputs,e=>e.event_class)) entries.push(parameter('quality','input_'+k+'_n',items.length));
+    for (const e of session.inputs) entries.push({record_type:'input_event',...e});
+    for (const e of session.events) entries.push({record_type:'session_event',...e});
+    for (const m of metrics) entries.push({record_type:'metric',...m});
+    return entries;
+  }
+  return {build,timingFlags,quality,extraRows};
+})();
+
+/* Shared report layout. Static labels are localized independently of testing. */
+const Report = (() => {
+  const zh={
+    slow_rt_threshold_ms:'慢反应阈值（会话 P90）',
+    slow_rt_n:'慢反应次数',
+    slow_rt_rate:'慢反应比例',
+    trial_lag:'试次滞后',
+    rt_autocorrelation:'反应时间自相关',
+    error_sequence:'错误序列',
+    error_sequence_length:'错误序列长度分布',
+    error_sequence_start:'错误序列起点',
+    error_run_n:'错误序列数',
+    error_run_longest:'最长错误序列',
+    error_run_length:'序列长度',
+    error_run_length_n:'该长度的序列数',
+    window_coverage_s:'观察时长（秒）',
+    staircase_half:'阶梯前后半程',
+    race_distribution:'Go 与失败 Stop 分布',
+    staircase_updates_eligible_n:'有效阶梯更新数',
+    staircase_updates_excluded_n:'已实施但排除的更新数',
+    staircase_updates_missing_n:'未更新的已呈现试次',
+    ssd_planned_median:'计划 SSD 中位数',
+    stop_early_rate:'信号前反应率',
+    ssrt_integration:'SSRT（积分法）', stop_response_probability:'停止试次反应率',
+    stop_success_rate:'成功停止率', go_omission_rate:'Go 遗漏率', rt_median:'反应时中位数',
+    rt_sd:'反应时标准差', rt_cv:'反应时变异系数', rt_time_slope:'反应时随时间的斜率',
+    omission_rate:'遗漏率', commission_rate:'错报率', d_prime:'辨别力 d′', rt_mean:'平均反应时',
+    hit_rate:'命中率', beta:'反应偏向 β', criterion_c:'反应标准 c',
+    valid:'可报告', caution:'需复核', invalid:'不可计算', not_applicable:'不可计算',
+    overall:'总体', block:'区块', half:'半程', fixed_60s:'60 秒窗口',
+    rolling_60s_step_30s:'滚动 60 秒（步长 30 秒）', modality:'模态',
+    modality_by_demand:'模态 × 目标基率', ax_pair:'AX 条件', ip_match:'相邻匹配',
+    ip_digit_mismatch:'不同数位数', staircase:'阶梯', planned_ssd_ms:'计划 SSD（ms）',
+    previous_outcome:'前一试次结果', ssd_planned_mean:'平均计划 SSD',
+    ssd_software_mean:'平均软件 SSD', stop_n:'有效停止试次数'
+  };
+  const en={
+    slow_rt_threshold_ms:'Slow RT threshold (session P90)',
+    slow_rt_n:'Slow responses',
+    slow_rt_rate:'Slow response proportion',
+    trial_lag:'Trial lag',
+    rt_autocorrelation:'RT autocorrelation',
+    error_sequence:'Error sequences',
+    error_sequence_length:'Error run lengths',
+    error_sequence_start:'Error run starts',
+    error_run_n:'Error runs',
+    error_run_longest:'Longest error run',
+    error_run_length:'Run length',
+    error_run_length_n:'Runs of this length',
+    window_coverage_s:'Observed onset span (s)',
+    staircase_half:'Staircase by planned half',
+    race_distribution:'Go and failed Stop distributions',
+    staircase_updates_eligible_n:'Eligible staircase updates',
+    staircase_updates_excluded_n:'Applied updates on excluded trials',
+    staircase_updates_missing_n:'Presented trials without an update',
+    ssd_planned_median:'Median planned SSD',
+    stop_early_rate:'Presignal response rate',ssrt_integration:'SSRT (integration)',stop_response_probability:'Stop response rate',
+    stop_success_rate:'Successful stopping',go_omission_rate:'Go omissions',rt_median:'Median RT',
+    rt_sd:'RT SD',rt_cv:'RT CV',rt_time_slope:'RT slope over time',
+    omission_rate:'Omissions',commission_rate:'Commissions',d_prime:'Discriminability d′',
+    valid:'Reportable',caution:'Review',invalid:'Unavailable',not_applicable:'Unavailable'};
+  const reasons={
+    partial_session:['提前结束','Session ended early'], missing_go_or_stop:['有效 Go 或 Stop 数据不足','Insufficient eligible Go or Stop trials'],
+    stop_response_probability:['停止反应率超出 25%–75%','Stop response rate outside 25%–75%'],
+    race_model_check:['失败 Stop 的平均 RT 大于有反应 Go','Mean failed-Stop RT exceeds mean responded-Go RT'],
+    nonpositive_ssrt:['估计值小于等于零','Nonpositive SSRT estimate'],
+    integration_rank_in_omissions:['积分秩落在遗漏替代值上','Integration rank falls on an imputed omission'],
+    fewer_than_50_stop_trials_group_guidance:['有效 Stop 少于 50 个（组水平建议）','Fewer than 50 eligible Stop trials (group-level guidance)'],
+    go_omissions_over_10_percent_local:['Go 遗漏率超过 10%（项目提示）','Go omissions over 10% (local review flag)'],
+    excluded_technical_trials:['有技术排除或中断','Technical exclusions or interruptions'],
+    insufficient_observations:['样本不足','Insufficient observations'],
+    mixed_or_auditory_software_timing_exploratory:['软件计时，探索性比较','Software timing, exploratory comparison'],
+    audio_onset_unmapped:['听觉输出时间未映射','Unmapped auditory output timing'],
+    descriptive_time_trend:['描述性时间趋势','Descriptive trend over time']
+  };
+  function cell(row, type, value) {
+    const e=document.createElement(type); e.textContent=String(value??'—'); row.append(e); return e;
+  }
+  function value(m) {
+    if (m?.estimate==null) return '—';
+    const percent=m.unit==='proportion', number=percent?m.estimate*100:m.estimate;
+    return (m.unit==='count'?String(number):number.toFixed(m.unit==='ratio'?2:1)) +
+      (percent?'%':['ms','ms/min','ms/s'].includes(m.unit)?' '+m.unit:'');
+  }
+  function canvasPlot(canvas,plot,english) {
+    const rect=canvas.getBoundingClientRect(), w=rect.width, h=rect.height;
+    if (w<20||h<20) return;
+    const dpr=devicePixelRatio||1;
+    canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
+    const c=canvas.getContext('2d'); c.scale(dpr,dpr);
+    c.font='12px system-ui'; c.fillStyle='#485363';
+    const points=plot.points.filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1]));
+    if (!points.length) {
+      c.fillText(english?'Insufficient observations':'有效样本不足',24,40); return;
+    }
+    const left=52,right=w-20,top=24,bottom=h-48;
+    const xMax=Math.max(1,...points.map(p=>p[0])), xMin=plot.xStart??0;
+    const yMax=plot.yMax??Math.max(1,...points.map(p=>p[1]))*1.1;
+    const xpos=x=>left+(x-xMin)/Math.max(1e-9,xMax-xMin)*(right-left);
+    const ypos=y=>bottom-y/yMax*(bottom-top);
+    c.textAlign='right';
+    for (let i=0;i<=4;i++) {
+      const y=yMax*i/4, py=ypos(y);
+      c.strokeStyle='#dbe1eb'; c.beginPath(); c.moveTo(left,py); c.lineTo(right,py); c.stroke();
+      c.fillText(String(Math.round(y)),left-7,py+4);
+    }
+    c.textAlign='center';
+    for (let i=0;i<=4;i++) {
+      const x=xMin+(xMax-xMin)*i/4;
+      c.fillText(Number(x.toFixed(1)),xpos(x),bottom+17);
+    }
+    c.fillText(plot.xUnit,(left+right)/2,bottom+36);
+    c.textAlign='left'; c.fillText(plot.yUnit,8,14);
+    c.fillStyle='#2b4fc4';
+    const cap=(x,min,max)=>Math.max(min,Math.min(x,max));
+    for (const [x,y,lo,hi] of points) {
+      const px=cap(xpos(x),left,right), py=cap(ypos(y),top,bottom);
+      if (Number.isFinite(lo)&&Number.isFinite(hi)) {
+        c.strokeStyle='#7485bd'; c.beginPath(); c.moveTo(px,ypos(lo)); c.lineTo(px,ypos(hi)); c.stroke();
+      }
+      c.beginPath(); c.arc(px,py,3,0,2*Math.PI); c.fill();
+    }
+    if (plot.line?.length) {
+      c.beginPath(); c.strokeStyle='#172c70'; c.lineWidth=2;
+      plot.line.forEach(([x,y,newSegment],i)=> i&&!newSegment?c.lineTo(xpos(x),ypos(y)):c.moveTo(xpos(x),ypos(y)));
+      c.stroke();
+    }
+  }
+  function metricNature(m) {
+    const id=m.metric_id, type=m.condition_type;
+    if (id==='rt_autocorrelation' || id.startsWith('slow_rt_') || id.endsWith('_slope') || id.startsWith('post_') || id.startsWith('av_') ||
+        ['error_after_error','ax_pbi_error','ax_d_prime_context'].includes(id) ||
+        ['previous_outcome','response_rt_half','response_rt_quartile','modality','modality_by_demand',
+          'early_response_sensitivity','preceding_planned_isi_ms','preceding_software_isi_1s_bin'].includes(type) ||
+        id.startsWith('ssrt_integration_') || id==='ssrt_median_historical') return 'exploratory';
+    return type==='overall' && ['ssrt_integration','stop_response_probability','stop_n','go_omission_rate',
+      'omission_rate','commission_rate','d_prime','rt_median','rt_sd'].includes(id) ? 'core' : 'descriptive';
+  }
+  function render(root, options) {
+    const select=root.querySelector('select');
+    const draw=()=>{
+      const english=select.value==='en', tr=(a,b)=>english?b:a;
+      const names=english?en:zh, label=x=>names[x] || x.replaceAll('_',' ');
+      select.setAttribute('aria-label',tr('报告语言','Report language'));
+      root.lang=english?'en':'zh-CN';
+      const heading=root.querySelector('h2'); heading.textContent=tr('结果报告','Results report');
+      root.querySelector('.research-meta').textContent=options.metadata;
+      const status=root.querySelector('.research-status');
+      const q=options.quality;
+      const technical={completed:tr('已完成','Completed'),review:tr('需复核','Review'),invalid:tr('无有效记录','No eligible records')};
+      const metricStatus=m=>m.status==='not_applicable'?tr('样本不足或不适用','Insufficient or inapplicable'):
+        m.status==='invalid'?tr('估计不可用','Estimate unavailable'):
+        metricNature(m)==='exploratory'?tr('可计算 · 探索性','Available · exploratory'):
+        m.status==='caution'?tr('可计算，有限制','Available with limitations'):tr('可计算','Available');
+      status.textContent=tr('技术质量','Technical quality')+' · '+technical[q.technicalStatus]+' · '+
+        tr('正式有效记录 ','Eligible formal records ')+q.records.completed+'/'+q.plannedFormal +
+        (options.statusReason ? ' · '+options.statusReason.split('|').map(r=>reasons[r]?.[english?1:0]||r).join(tr('、',', ')) : '');
+      const tbody=root.querySelector('.research-core tbody'); tbody.replaceChildren();
+      for (const m of options.core) {
+        const row=tbody.insertRow(); cell(row,'th',label(m.metric_id)).scope='row';
+        cell(row,'td',['invalid','not_applicable'].includes(m.status)?'—':value(m)); cell(row,'td',m.n);
+        const state=cell(row,'td',metricStatus(m)); if (m.reason) state.title=m.reason.split('|').map(r=>reasons[r]?.[english?1:0]||r.replaceAll('_',' ')).join(tr('、',', '));
+      }
+      root.querySelector('.research-trend-label').textContent=tr(options.plot.zh,options.plot.en)+' · N='+options.plot.n;
+      const canvas=root.querySelector('.research-trend');
+      canvas.setAttribute('aria-label',root.querySelector('.research-trend-label').textContent);
+      canvasPlot(canvas,options.plot,english);
+      const advanced=root.querySelector('.research-advanced');
+      advanced.querySelector('summary').textContent=tr('分布、时间与条件分析','Distribution, time and conditions');
+      const box=advanced.querySelector('.research-tables'); box.replaceChildren();
+      for (const plot of options.secondaryPlots || []) {
+        const detail=document.createElement('details'), summary=document.createElement('summary');
+        summary.textContent=tr(plot.zh,plot.en)+' · N='+plot.n;
+        const chart=document.createElement('canvas'); chart.className='research-trend'; chart.setAttribute('role','img');
+        chart.setAttribute('aria-label',summary.textContent);
+        detail.append(summary,chart); box.append(detail);
+        const redraw=()=>{if(detail.open) canvasPlot(chart,plot,english);};
+        detail.ontoggle=redraw;
+        chart._redraw=redraw;
+      }
+      const groupMap=Stats.groups(options.metrics,m=>m.condition_type);
+      for (const [type,items] of groupMap) {
+        const detail=document.createElement('details'), summary=document.createElement('summary');
+        summary.textContent=label(type); detail.append(summary);
+        const table=document.createElement('table'); table.className='research-table';
+        const header=table.createTHead().insertRow();
+        for (const h of [tr('指标','Metric'),tr('条件','Condition'),tr('估计','Estimate'),'N',tr('区间','Interval'),tr('判定','Status')]) cell(header,'th',h);
+        const body=table.createTBody();
+        for (const m of items) {
+          const row=body.insertRow();
+          cell(row,'th',label(m.metric_id)).scope='row';
+          const coverage=m.window_start_s===null?'':(' · '+m.window_start_s.toFixed(1)+'–'+m.window_end_s.toFixed(1)+' s');
+          cell(row,'td',(m.condition_value||'—')+coverage);
+          cell(row,'td',['invalid','not_applicable'].includes(m.status)?'—':value(m)); cell(row,'td',m.n);
+          const interval=cell(row,'td',m.ci_low===null||['invalid','not_applicable'].includes(m.status)?'—':(100*m.ci_low).toFixed(1)+'–'+(100*m.ci_high).toFixed(1)+'%');
+          if (m.ci_low!==null) interval.title=tr('Wilson 95% 描述区间','Wilson 95% descriptive interval');
+          const reason=m.reason?.split('|').map(r=>reasons[r]?.[english?1:0]||r.replaceAll('_',' ')).join(tr('、',', '));
+          const result=cell(row,'td',metricStatus(m)); if (reason) result.title=reason;
+        }
+        detail.append(table); box.append(detail);
+      }
+      document.querySelector('.research-notice').textContent=tr('仅供科研使用，未完成临床验证，不用于独立诊断。','For research use only. Not clinically validated for standalone diagnosis.');
+      document.querySelectorAll('.research-audit > summary').forEach(el=>{
+        el.textContent=el.parentElement.classList.contains('research-trials')?tr('逐试次记录','Trial records'):tr('技术与协议审计','Technical and protocol audit');
+      });
+    };
+    root._redraw=()=>{
+      canvasPlot(root.querySelector('.research-trend'),options.plot,select.value==='en');
+      root.querySelectorAll('.research-tables canvas').forEach(canvas=>canvas._redraw?.());
+    };
+    select.onchange=draw;
+    draw();
+  }
+  return {render};
+})();
+
+/* Offline acquisition and analysis shared by Open SST and Open CPT. */
+const Data = (() => {
+  const finite = Number.isFinite;
+  const schema = '2.0';
+  const trialFields = [
+    'trial_id','trial_state','technical_valid','exclusion_reason','segment_id','practice_attempt',
+    'planned_onset_perf_ms','software_onset_perf_ms','planned_offset_perf_ms','software_offset_perf_ms',
+    'response_close_perf_ms','planned_isi_after_ms','planned_isi_before_ms','software_isi_before_ms',
+    'software_soa_before_ms','planned_iti_ms','planned_stop_perf_ms','signal_status','audio_buffer_ms',
+    'audio_output_estimate_ms','audio_error','audio_mapping','timing_flags','response_rt_raw_ms',
+    'event_time_perf_ms','event_handled_perf_ms','event_type','event_key','pointer_type','key_repeat',
+    'event_class','event_reason','event_end_perf_ms','frame_delta_raw_ms','event_rt_raw_ms'
+  ];
+  function seed() {
+    return Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8,'0')).join('');
+  }
+  function rng(seedText) {
+    let state = 2166136261;
+    for (const ch of seedText) state = Math.imul(state ^ ch.charCodeAt(0), 16777619);
+    return () => {
+      state = (state + 0x6D2B79F5) | 0;
+      let n = Math.imul(state ^ (state >>> 15), 1 | state);
+      n ^= n + Math.imul(n ^ (n >>> 7), 61 | n);
+      return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function session(protocol, config, participant, mode) {
+    const canonical = JSON.stringify(Object.fromEntries(Object.entries(config)
+      .filter(([key]) => !['pid','session','seed'].includes(key)).sort(([a],[b]) => a.localeCompare(b,'en'))));
+    let hash = 0xcbf29ce484222325n;
+    for (const byte of new TextEncoder().encode(protocol + '\n' + canonical)) {
+      hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
+    }
+    return {
+      id: crypto.randomUUID ? crypto.randomUUID() : seed(), participant, protocol, mode,
+      fingerprint: hash.toString(16).padStart(16,'0'), seed: config.seed || seed(),
+      started: new Date().toISOString(), inputs: [], events: [],
+      device: typeof navigator === 'undefined' ? {} : {
+        user_agent: navigator.userAgent || 'unknown', platform_hint: navigator.userAgentData?.platform || navigator.platform || 'unknown',
+        screen_px_css: screen.width + 'x' + screen.height, viewport_px_css: innerWidth + 'x' + innerHeight,
+        device_pixel_ratio: devicePixelRatio || null, visual_viewport_scale: globalThis.visualViewport?.scale ?? null,
+        physical_refresh_rate_hz: 'unknown', browser_zoom: 'unknown', device_model: 'unknown',
+        max_touch_points: navigator.maxTouchPoints ?? null, fullscreen_at_start: !!document.fullscreenElement,
+        time_origin_utc_ms: performance.timeOrigin
+      }
+    };
+  }
+  function startActive(session, phase, at=performance.now()) {
+    const elapsed=session.activeClock?.phase===phase ? session.activeClock.elapsed : 0;
+    const segment={phase,event_type:'active_clock_segment',event_time_perf_ms:at};
+    session.activeClock={phase,elapsed,segment};
+    session.events.push(segment);
+  }
+  function activeTime(session, at) {
+    const clock=session?.activeClock;
+    return clock?.segment ? clock.elapsed+at-clock.segment.event_time_perf_ms : null;
+  }
+  function stopActive(session, at=performance.now()) {
+    const clock=session?.activeClock;
+    if (!clock?.segment) return;
+    clock.elapsed=activeTime(session,at);
+    clock.segment.event_end_perf_ms=at;
+    clock.segment=null;
+  }
+  function inputTime(ev, handledAt) {
+    const raw=finite(ev.timeStamp)?ev.timeStamp:null;
+    if (raw===null || raw===0) return {raw,time:handledAt,reason:'handler_time_fallback'};
+    const epoch=raw>=1e12;
+    const time=epoch?raw-performance.timeOrigin:raw;
+    if (!finite(time) || time<0) return {raw,time:null,reason:'invalid_timestamp_origin'};
+    if (time>handledAt) return {raw,time:null,reason:'future_event_timestamp'};
+    return {raw,time,reason:epoch?'epoch_timestamp_normalized':null};
+  }
+  function input(session, ev, resolveTrial, handler) {
+    const at=performance.now(), {raw,time,reason}=inputTime(ev,at);
+    const trial=typeof resolveTrial==='function'?resolveTrial(time ?? at):resolveTrial;
+    const nonPrimary=ev.type==='pointerdown' && (ev.isPrimary===false || (finite(ev.button) && ev.button!==0));
+    const label=time===null?'invalid_timestamp':nonPrimary?'ignored_pointer':ev.repeat?'key_repeat':handler(time);
+    session.inputs.push({
+      trial_id:trial?.id, phase:trial?.phase, block:trial?.block, event_time_perf_ms:time,
+      parameter:'raw_input_timestamp_ms', value:raw,
+      event_rt_raw_ms: time!==null&&finite(trial?.onset ?? trial?.t0) ? time-(trial.onset ?? trial.t0) : null,
+      event_handled_perf_ms:at, event_type:ev.type, event_key:ev.code || ev.key,
+      pointer_type:ev.pointerType || (ev.type==='keydown'?'keyboard':'unknown'),
+      key_repeat:!!ev.repeat, event_class:label, event_reason:reason || (nonPrimary?'non_primary_pointer':null)
+    });
+    return label;
+  }
+  function event(session, name, trial, reason) {
+    if (!session) return;
+    session.events.push({trial_id:trial?.id, phase:trial?.phase, block:trial?.block,
+      event_time_perf_ms:performance.now(), event_type:name, event_reason:reason});
+  }
+  function state(trial) {
+    if (trial.state) return trial.state;
+    if (trial.interrupted) return finite(trial.onset) && trial.onset > 0 ? 'interrupted' : 'not_presented';
+    return 'planned';
+  }
+  function eligible(trial) {
+    return state(trial) === 'completed' && !trial.technicalReason;
+  }
+  function escCSV(value) {
+    if (value == null || (typeof value === 'number' && !finite(value))) return '';
+    let str = typeof value === 'object' ? JSON.stringify(value) : String(value);
+    if (typeof value === 'string' && value !== '-' && (/^[\t\r\n]/.test(str) || /^[\s\uFEFF]*[=+\-@]/.test(str))) str = "'" + str;
+    return /[",\r\n]/.test(str) ? '"' + str.replace(/"/g,'""') + '"' : str;
+  }
+  function csv(head, rows) {
+    return '\uFEFF' + head.join(',') + '\r\n' + rows.map(row => head.map(key => escCSV(row[key])).join(',')).join('\r\n') + '\r\n';
+  }
+  function cadence() {
+    let samples=[], baseline=null;
+    return {
+      reset() { samples=[]; },
+      observe(delta) {
+        if (!(delta>0 && delta<45)) return null;
+        samples.push(delta);
+        if (samples.length<30) return null;
+        samples.sort((a,b)=>a-b);
+        const current=(samples[14]+samples[15])/2;
+        samples=[];
+        const previous=baseline; baseline=current;
+        return previous!==null && Math.abs(current/previous-1)>.20 ? {previous,current}:null;
+      }
+    };
+  }
+  return { cadence, schema, finite, trialFields, rng, session, input, inputTime, event, startActive, stopActive, activeTime, state, eligible, escCSV, csv };
+})();
+
+/*
+ * Open SST v3.0 — 研究协议与计时审计版
+ * 相对 v1.0 的核心改进：
+ *  1. 计时引擎由 setTimeout 改为 rAF 帧同步调度，视觉刺激在"到达计划时刻的那一帧"呈现；
+ *  2. 记录实际呈现时刻（t0 / ssdActual），RT 用按键事件 timeStamp 计算，导出含实际 SSD；
+ *  3. early 反应（premature，停止信号出现前的按键）按共识作为 unsuccessful stop trial 处理：
+ *     SSD 减小、计入 P(respond|signal) 与 mean SSD（Verbruggen et al., 2019, Rec.4 & Materials），
+ *     同时单独标记（outcome=early）以便研究者选择是否在次级分析中排除；
+ *  4. SSRT 积分法/中位数法改用实际 SSD 均值；遗漏按 maxRT 补齐（Verbruggen et al., 2019 共识）；
+ *  5. visibilitychange 守卫：实验期间窗口失焦/隐藏 → 自动终止任务并保留数据（浏览器会对后台
+ *     定时器大幅节流，失焦继续跑会让计时失真）；
+ *  6. 计时质量报告：检测刷新率、长任务次数、失焦事件，量化并公开本环境的计时误差上限；
+ *  7. 结构修复：btn-repeat 直接置于 HTML、全屏失败有提示、key repeat 忽略、SSD 与反应窗口
+ *     配置冲突时自动保护。
+ */
+/* ================= 工具函数 Utils ================= */
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+let sequenceRandom = Math.random, intervalRandom = Math.random;
+const rand = (a, b) => a + intervalRandom() * (b - a);
+const delay = ms => new Promise(r => setTimeout(r, ms));
+const mean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN;
+const median = a => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const sd = a => { if (a.length < 2) return NaN; const m = mean(a); return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / (a.length - 1)); };
+function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(sequenceRandom() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const bi = (en, cn) => '<span class="en">' + en + '</span><span class="cn">' + cn + '</span>';
+const fmt = v => (!Number.isFinite(v)) ? '—' : (Math.round(v * 10) / 10) + '';
+
+/* ================= 配置 Config ================= */
+const DEFAULT_CONFIG = Object.freeze({
+  keys:'arrows', stopSig:'both', goPractice:10, practice:24, tpb:60, blocks:4,
+  stopProb:0.25, ssdInit:250, ssdStep:50, ssdMin:50, ssdMax:1000,
+  maxRT:1250, fix:500, itiMin:800, itiMax:1200, sepSsd:true, mainFb:false
+});
+function configDeviations() {
+  const fields = Object.keys(DEFAULT_CONFIG);
+  return fields.filter(k => CFG[k] !== DEFAULT_CONFIG[k]).map(k => ({
+    parameter:k, defaultValue:DEFAULT_CONFIG[k], actualValue:CFG[k]
+  }));
+}
+const CFG = {
+  pid: 'P01', session: '1', keys: 'arrows', stopSig: 'both',
+  goPractice: 10, practice: 24, tpb: 60, blocks: 4, stopProb: 0.25,
+  ssdInit: 250, ssdStep: 50, ssdMin: 50, ssdMax: 1000,
+  maxRT: 1250, fix: 500, itiMin: 800, itiMax: 1200,
+  sepSsd: true, mainFb: false, fbDur: 400
+};
+function updateConfigPreview() {
+  const el = $('setup-timing-note');
+  if (!el) return;
+  const touchDevice = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  el.textContent = 'Protocol preview · 最终配置：' + CFG.blocks + ' blocks × ' + CFG.tpb +
+    ' trials = ' + (CFG.blocks * CFG.tpb) + ' main trials；Stop ≈ ' +
+    Math.round(CFG.stopProb * 100) + '%；预计 Stop trials ≈ ' +
+    Math.round(CFG.blocks * CFG.tpb * CFG.stopProb) + '；SSD ' + CFG.ssdInit +
+    ' ms / step ' + CFG.ssdStep + ' ms；fixation ' + CFG.fix + ' ms；ITI ' +
+    CFG.itiMin + '–' + CFG.itiMax + ' ms。任何修改均会记录在导出配置中。' +
+    (touchDevice ? ' 当前检测到触屏输入：仅建议功能测试/探索性采集，正式反应时研究优先使用物理键盘。' : ' Formal testing: use a physical keyboard and keep this tab visible.');
+}
+function readConfig() {
+  const num = (id, d) => { const v = parseFloat($(id).value); return isNaN(v) ? d : v; };
+  CFG.pid = $('cfg-pid').value.trim() || 'P01';
+  CFG.session = $('cfg-session').value.trim() || '1';
+  CFG.keys = $('cfg-keys').value;
+  CFG.stopSig = $('cfg-stopsig').value;
+  CFG.goPractice = clamp(Math.round(num('cfg-gopractice', 10)), 0, 40);
+  CFG.practice = clamp(Math.round(num('cfg-practice', 24)), 8, 100);
+  CFG.tpb = clamp(Math.round(num('cfg-tpb', 60)), 20, 200);
+  CFG.blocks = clamp(Math.round(num('cfg-blocks', 4)), 1, 8);
+  CFG.stopProb = clamp(num('cfg-stopprob', 0.25), 0.1, 0.5);
+  CFG.ssdInit = clamp(Math.round(num('cfg-ssdinit', 250)), 50, 900);
+  CFG.ssdStep = clamp(Math.round(num('cfg-ssdstep', 50)), 10, 150);
+  CFG.ssdMin = clamp(Math.round(num('cfg-ssdmin', 50)), 10, 500);
+  CFG.ssdMax = clamp(Math.round(num('cfg-ssdmax', 1000)), 200, 1500);
+  if (CFG.ssdMax <= CFG.ssdMin) CFG.ssdMax = CFG.ssdMin + 50;
+  CFG.maxRT = clamp(Math.round(num('cfg-maxrt', 1250)), 600, 2500);
+  CFG.fix = clamp(Math.round(num('cfg-fix', 500)), 200, 1500);
+  CFG.itiMin = clamp(Math.round(num('cfg-iti1', 800)), 200, 2000);
+  CFG.itiMax = clamp(Math.round(num('cfg-iti2', 1200)), 300, 3000);
+  if (CFG.itiMax <= CFG.itiMin) CFG.itiMax = CFG.itiMin + 100;
+  CFG.sepSsd = $('cfg-sepssd').checked;
+  CFG.mainFb = $('cfg-mainfb').checked;
+  // 保护：SSD 必须显著小于反应窗口，否则停止信号永远来不及呈现
+  if (CFG.ssdMax >= CFG.maxRT) CFG.ssdMax = Math.max(CFG.ssdMin, CFG.maxRT - 100);
+  // 初始 SSD 也须落在最终阶梯范围内（防止极端配置下首个试次的 SSD 越界）
+  CFG.ssdInit = clamp(CFG.ssdInit, CFG.ssdMin, CFG.ssdMax);
+  // Reflect normalized values back into the controls so the visible protocol matches execution.
+  $('cfg-gopractice').value = CFG.goPractice;
+  $('cfg-practice').value = CFG.practice;
+  $('cfg-tpb').value = CFG.tpb;
+  $('cfg-blocks').value = CFG.blocks;
+  $('cfg-stopprob').value = CFG.stopProb;
+  $('cfg-ssdinit').value = CFG.ssdInit;
+  $('cfg-ssdstep').value = CFG.ssdStep;
+  $('cfg-ssdmin').value = CFG.ssdMin;
+  $('cfg-ssdmax').value = CFG.ssdMax;
+  $('cfg-maxrt').value = CFG.maxRT;
+  $('cfg-fix').value = CFG.fix;
+  $('cfg-iti1').value = CFG.itiMin;
+  $('cfg-iti2').value = CFG.itiMax;
+  updateConfigPreview();
+}
+function resetDefaults() {
+  $('cfg-pid').value = 'P01';
+  $('cfg-session').value = '1';
+  $('cfg-keys').value = 'arrows';
+  $('cfg-stopsig').value = 'both';
+  $('cfg-gopractice').value = 10;
+  $('cfg-practice').value = 24;
+  $('cfg-tpb').value = 60;
+  $('cfg-blocks').value = 4;
+  $('cfg-stopprob').value = 0.25;
+  $('cfg-ssdinit').value = 250;
+  $('cfg-ssdstep').value = 50;
+  $('cfg-ssdmin').value = 50;
+  $('cfg-ssdmax').value = 1000;
+  $('cfg-maxrt').value = 1250;
+  $('cfg-fix').value = 500;
+  $('cfg-iti1').value = 800;
+  $('cfg-iti2').value = 1200;
+  $('cfg-sepssd').checked = true;
+  $('cfg-mainfb').checked = false;
+  readConfig();
+}
+
+/* ================= 音频 Tone (Web Audio, 750 Hz / 100 ms) ================= */
+let audioCtx = null;
+function ensureAudio() {
+  if (audioCtx) return true;
+  try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); return true; }
+  catch (e) { return false; }
+}
+/* 播放 750Hz 提示音；返回 performance.now() 时间轴上的调度时刻（与视觉 onset 同原点，供导出对比）。
+ * 注：音频实际出声还有 baseLatency 量级的固有延迟，已计入计时质量报告。 */
+function playTone() {
+  if (!ensureAudio()) return { ok: false, at: null };
+  if (audioCtx.state !== 'running') return { ok: false, at: null };
+  try {
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.value = 750;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.32, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + 0.11);
+    const at = performance.now(), stamp = audioCtx.getOutputTimestamp?.();
+    const output = stamp && stamp.performanceTime > 0 && Number.isFinite(stamp.contextTime)
+      ? stamp.performanceTime + (t - stamp.contextTime) * 1000 : null;
+    return { ok: true, at, output, cancel: () => { try { o.stop(); } catch {} } };
+  } catch (e) { return { ok: false, at: null }; }
+}
+/* 音频输出固有延迟估计（AudioContext baseLatency，秒 → ms） */
+function audioLatencyMs() {
+  if (!audioCtx || audioCtx.baseLatency == null) return null;
+  return audioCtx.baseLatency * 1000;
+}
+
+/* ================= 计时漂移监控 Timing Drift Monitor =================
+ * 帧间隔 ≥ DRIFT_THRESHOLD_MS 视为严重漂移（长任务卡顿、后台节流等）。
+ * 实验进行中触发时：当前试次标记为 interrupted、暂停实验并弹出对话框，
+ * 由使用者选择继续或停止。 */
+const DRIFT_THRESHOLD_MS = 250;
+const driftEvents = [];      // {at, durMs} 漂移事件记录（导出与质量报告用）
+let driftCb = null;          // Clock 漂移回调（流程层注册）
+let driftPause = false;      // 漂移暂停中（等待使用者决策）
+let resumeDriftFn = null;    // "继续"后恢复 runBlock 的 resolver
+let lastDriftDialogAt = 0;
+
+function triggerDrift(durMs) {
+  if (performance.now() - lastDriftDialogAt < 1000) return;   // 防抖：1 秒内只弹一次
+  lastDriftDialogAt = performance.now();
+  if (taskActive && trialAbort) {
+    Data.stopActive(acquisition);
+    Data.event(acquisition, 'pause', currentTrial, 'drift');
+    driftPause = true;
+    taskActive = false;
+    const ab = trialAbort;
+    ab('drift');                        // 当前试次标记 interrupted 并结束
+    showDriftDialog(durMs);
+  }
+}
+
+function showDriftDialog() { $('drift-modal').classList.remove('hidden'); }
+function hideDriftDialog() { $('drift-modal').classList.add('hidden'); }
+
+function resumeFromDrift() {
+  driftPause = false;
+  segmentId++;
+  Data.event(acquisition, 'resume', currentTrial, 'drift');
+  Data.startActive(acquisition,currentPhase);
+  taskActive = true;
+  hideDriftDialog();
+  if (resumeDriftFn) { const r = resumeDriftFn; resumeDriftFn = null; r(); }
+}
+function stopFromDrift() {
+  driftPause = false;
+  taskActive = false;
+  Clock.endSession();
+  hideDriftDialog();
+  if (resumeDriftFn) { const r = resumeDriftFn; resumeDriftFn = null; r(); }
+  setTimeout(() => {
+    renderResults('drift');
+  }, 60);
+}
+
+/* ================= 帧时钟 Frame Clock =================
+ * rAF 驱动的全局心跳：
+ * - 视觉刺激在到达计划时刻后的首个 rAF 回调内更新 DOM；实际物理上屏时间仍需光电二极管验证；
+ * - 持续估计帧时长（平滑值 + 启动期直方图校准），用于报告检测刷新率；
+ * - 后台标签页 rAF 会停止触发，配合 visibilitychange 守卫保证不失真。 */
+const Clock = (() => {
+  const cadence = Data.cadence();
+  let rafId = null;
+  let lastTs = 0;
+  let estDur = 16.67;
+  const bins = {};
+  let calibN = 0;
+  let longTasks = 0;
+  const subs = new Set();
+  let sessionStartAt = null, sessionEndAt = null;
+  let sessionLastTs = null, sessionFrameDeltas = [], sessionLongTasks = 0, longTaskSupported = false;
+  let sessionFrameEvents = [];
+  let fpsWindow = [], lastHudPaint = 0;
+  function tick(ts) {
+    const now = performance.now();
+    if (taskActive && sessionStartAt !== null && sessionEndAt === null) {
+      if (sessionLastTs !== null) {
+        const sd = ts - sessionLastTs;
+        if (sd > 0) {
+          sessionFrameDeltas.push(sd);
+          const tr = currentTrial;
+          const thresholdNow = (tr && tr.frameDurAt) ? tr.frameDurAt * 1.5 : 25;
+          const event = {
+            trial_id: tr?.id,
+            t_ms: ts,
+            delta_ms: sd,
+            phase: tr ? tr.phase : currentPhase,
+            block: tr ? (tr.block || null) : null,
+            trial_index: tr ? tr.idx : null,
+            trial_type: tr ? tr.type : null,
+            direction: tr ? tr.dir : null,
+            stage: activeStage,
+            long_frame: sd > thresholdNow,
+            severe_drift: sd >= DRIFT_THRESHOLD_MS
+          };
+          sessionFrameEvents.push(event);
+          const shift=cadence.observe(sd);
+          if (shift) {
+            if (tr) tr.cadenceChanged=true;
+            Data.event(acquisition,'raf_cadence_shift',tr,shift);
+          }
+          if (tr && ['fixation','stim','stop'].includes(activeStage)) {
+            tr.frameCount = (tr.frameCount || 0) + 1;
+            tr.maxFrameGapMs = Math.max(tr.maxFrameGapMs || 0, sd);
+            if (event.long_frame) tr.longFrameCount = (tr.longFrameCount || 0) + 1;
+            if (event.severe_drift) tr.severeDriftCount = (tr.severeDriftCount || 0) + 1;
+          }
+        }
+      }
+      sessionLastTs = ts;
+      // Live FPS: rolling 30-frame estimate, refreshed 4 times/s. This is callback cadence, not physical display scanout.
+      fpsWindow.push(ts);
+      if (fpsWindow.length > 31) fpsWindow.shift();
+      if (ts - lastHudPaint >= 250 && fpsWindow.length >= 3) {
+        const span = fpsWindow[fpsWindow.length - 1] - fpsWindow[0];
+        const liveFps = span > 0 ? (fpsWindow.length - 1) * 1000 / span : 0;
+        const hud = document.getElementById('hud-rate');
+        if (hud && taskActive) hud.textContent = 'Live rAF ≈ ' + liveFps.toFixed(1) + ' FPS';
+        lastHudPaint = ts;
+      }
+    } else {
+      sessionLastTs = null; cadence.reset();
+    }
+    if (lastTs) {
+      const d = ts - lastTs;
+      if (d > 1 && d < 250) {
+        estDur = estDur * 0.9 + d * 0.1;
+        if (calibN < 180) { const b = Math.round(d * 10) / 10; bins[b] = (bins[b] || 0) + 1; calibN++; }
+      } else if (d >= DRIFT_THRESHOLD_MS) {
+        // 严重漂移：不污染帧时长估计，记录事件并通知流程层
+        driftEvents.push({ at: now, durMs: Math.round(d) });
+        if (driftCb) { try { driftCb(d, now); } catch (e) { /* ignore */ } }
+      }
+    }
+    lastTs = ts;
+    for (const fn of subs) { try { fn(now, ts); } catch (e) { /* ignore */ } }
+    rafId = requestAnimationFrame(tick);
+  }
+  return {
+    start() { if (!rafId) { lastTs = 0; rafId = requestAnimationFrame(tick); } },
+    sub(fn) { subs.add(fn); },
+    unsub(fn) { subs.delete(fn); },
+    onDrift(cb) { driftCb = cb; },
+    getEstDur() { return estDur; },
+    getDetectedDur() {
+      let best = 16.67, bestN = 0;
+      for (const k in bins) if (bins[k] > bestN) { bestN = bins[k]; best = parseFloat(k); }
+      return best;
+    },
+    getCalibN() { return calibN; },
+    addLongTask(startAt, endAt) {
+      longTasks++;
+      const end = endAt === undefined ? startAt : endAt;
+      if (sessionStartAt !== null && end >= sessionStartAt && (sessionEndAt === null || startAt <= sessionEndAt)) {
+        sessionLongTasks++;
+        longTaskLog.push({event_time_perf_ms:startAt, event_end_perf_ms:end});
+      }
+    },
+    getLongTasks() { return longTasks; },
+    setLongTaskSupport(v) { longTaskSupported = !!v; },
+    startSession() {
+      sessionStartAt = performance.now(); sessionEndAt = null;
+      sessionLastTs = null; sessionFrameDeltas = []; sessionFrameEvents = []; sessionLongTasks = 0; fpsWindow = []; lastHudPaint = 0;
+    },
+    endSession() { if (sessionEndAt === null) sessionEndAt = performance.now(); sessionLastTs = null; },
+    getSessionStats() {
+      const sorted = sessionFrameDeltas.slice().sort((a,b)=>a-b);
+      const percentile = p => sorted.length ? sorted[Math.min(sorted.length-1, Math.max(0, Math.ceil(p*sorted.length)-1))] : null;
+      const med = percentile(0.5);
+      const threshold = med ? med * 1.5 : null;
+      return {
+        startAt: sessionStartAt, endAt: sessionEndAt,
+        frameDeltas: sessionFrameDeltas.slice(), frameEvents: sessionFrameEvents.slice(), sampleCount: sorted.length,
+        medianFrameMs: med, p95FrameMs: percentile(0.95), maxFrameMs: sorted.length ? sorted[sorted.length-1] : null,
+        longFrameThresholdMs: threshold,
+        longFrameCount: threshold ? sessionFrameDeltas.filter(d=>d>threshold).length : 0,
+        longTasks: sessionLongTasks, longTaskSupported
+      };
+    }
+  };
+})();
+
+/* 长任务监听：主线程卡顿（GC、布局抖动等）会推迟帧回调，这里计数并计入质量报告 */
+if (typeof PerformanceObserver !== 'undefined' && PerformanceObserver.supportedEntryTypes?.includes('longtask')) {
+  try { new PerformanceObserver(list => { for (const e of list.getEntries()) Clock.addLongTask(e.startTime, e.startTime + e.duration); }).observe({ entryTypes: ['longtask'] }); Clock.setLongTaskSupport(true); }
+  catch (e) { /* ignore */ }
+}
+
+/* ================= 可见性守卫 Visibility Guard ================= */
+const visEvents = [], longTaskLog = [];
+let acquisition = null, segmentId = 0, practiceAttempt = 0, enteredFullscreen = false;
+function interruptSession(reason) {
+  if (!acquisition || (!taskActive && !driftPause)) return;
+  Data.event(acquisition, 'interruption', currentTrial, reason);
+  taskActive = false;
+  driftPause = false;
+  hideDriftDialog();
+  if (resumeDriftFn) { const resume = resumeDriftFn; resumeDriftFn = null; resume(); }
+  Clock.endSession();
+  if (trialAbort) trialAbort(reason);
+  settleSstTrial();
+  Data.stopActive(acquisition);
+  renderResults(reason);
+}
+document.addEventListener('visibilitychange', () => {
+  visEvents.push({ at: performance.now(), hidden: document.hidden });
+  if (document.hidden) interruptSession('visibility');
+});
+if (typeof window !== 'undefined') window.addEventListener('blur', () => interruptSession('blur'));
+document.addEventListener('fullscreenchange', () => {
+  if (!acquisition) return;
+  Data.event(acquisition, 'fullscreenchange', currentTrial, document.fullscreenElement ? 'enter' : 'exit');
+  if (document.fullscreenElement) enteredFullscreen = true;
+  else if (enteredFullscreen) interruptSession('fullscreen_exit');
+});
+
+/* ================= 试次生成 Trial Generation ================= */
+function buildGoPractice(n) {
+  return shuffle(Array.from({length:n}, (_, i) => ({
+    type:'go', dir:i % 2 ? 'right' : 'left', phase:'practice',
+    practiceStage:'go_familiarization', idx:i, block:'P0',
+    ssd:null, ssdActual:null, resp:null, rt:null, acc:null, outcome:null,
+    early:false, interrupted:false, t0:0, toneAt:null, frameDurAt:null,
+    frameCount:0, longFrameCount:0, severeDriftCount:0, maxFrameGapMs:0,
+    stopOnsetPerfMs:null, responsePerfMs:null, inputDevice:null
+  })));
+}
+
+function buildBlock(n, phase) {
+  const nStop = Math.max(1, Math.round(n * CFG.stopProb));
+  const arr = [];
+  const nGo = n - nStop;
+  for (let i = 0; i < nGo; i++) arr.push({ type: 'go', dir: (i % 2 ? 'right' : 'left') });
+  const stopItems = Array.from({ length: nStop }, (_, i) => ({ type: 'stop', dir: (i % 2 ? 'right' : 'left') }));
+  const positions = shuffle(Array.from({ length: n }, (_, i) => i)).slice(0, nStop).sort((a, b) => a - b);
+  positions.forEach((p, i) => arr.splice(p, 0, stopItems[i]));
+  return shuffle(arr).map((t, i) => Object.assign({}, t, {
+    phase: phase, idx: i, block: 0, ssd: null, ssdActual: null,
+    resp: null, rt: null, acc: null, outcome: null, early: false,
+    interrupted: false, t0: 0, toneAt: null, frameDurAt: null, frameCount: 0, longFrameCount: 0, severeDriftCount: 0, maxFrameGapMs: 0, stopOnsetPerfMs: null, responsePerfMs: null, ssdBeforeUpdate: null, ssdAfterUpdate: null, ssdStepApplied: null, staircaseDirection: null, staircaseRule: null
+  }));
+}
+
+/* ================= 状态 & 舞台渲染 Stage ================= */
+let taskActive = false, currentPhase = 'practice', currentTrial = null, trialsLog = [], activeStage = 'blank';
+let ssdState = { both: 250 };
+let mainSsdStart = null;
+let keyHook = null;      // 当前试次的按键回调（由 presentTrial 注册）
+let pendingSstTrial = null;
+const affectedStaircases = new Set();
+let trialAbort = null;   // 当前试次的中止回调（由 presentTrial 注册）
+
+function setStage(state, t, msg) {
+  activeStage = state;
+  const fix = $('fix-cross'), box = $('stim-box'), fb = $('fb-text');
+  fix.classList.add('hidden'); box.classList.add('hidden'); fb.classList.add('hidden');
+  box.classList.remove('stop');
+  if (state === 'fixation') {
+    fix.classList.remove('hidden');
+  } else if (state === 'stim') {
+    $('arrow-glyph').textContent = (t.dir === 'left') ? '←' : '→';
+    box.classList.remove('hidden');
+  } else if (state === 'stop') {
+    box.classList.remove('hidden');
+    if (CFG.stopSig !== 'audio') {           // 仅声音模式：画面不变，只发声
+      box.classList.remove('hidden'); box.classList.add('stop');
+    }
+    t.stopCommandAt = performance.now();
+    if (CFG.stopSig !== 'visual') {          // 仅视觉模式：只变红，不发声
+      const r = playTone();
+      if (t) {
+        t.audioOk = r.ok;
+        t.toneAt = r.at;
+        t.audioOutput = r.output ?? null;
+        t.cancelTone = r.cancel;
+      }
+    }
+  } else if (state === 'feedback') {
+    fb.innerHTML = '<span class="en">' + msg.en + '</span><span class="cn">' + msg.cn + '</span>';
+    fb.className = msg.cls;
+    fb.classList.remove('hidden');
+  }
+}
+
+function feedbackText(t, phase) {
+  if (t.type === 'go') {
+    if (t.outcome === 'correct') return (phase === 'practice' || CFG.mainFb) ? { en: 'Correct', cn: '正确', cls: 'good' } : null;
+    if (t.outcome === 'wrong')  return (phase === 'practice' || CFG.mainFb) ? { en: 'Wrong direction', cn: '方向错误', cls: 'bad' } : null;
+    if (t.outcome === 'omission') return (phase === 'practice' || CFG.mainFb) ? { en: 'Too slow', cn: '太慢', cls: 'bad' } : null;
+  } else {
+    if (t.outcome === 'success') return phase === 'practice' ? { en: 'Stopped', cn: '成功抑制', cls: 'good' } : null;
+    if (t.outcome === 'fail')    return (phase === 'practice' || CFG.mainFb) ? { en: 'Failed to stop', cn: '抑制失败', cls: 'bad' } : null;
+    if (t.outcome === 'early')   return (phase === 'practice' || CFG.mainFb) ? { en: 'Too early — before signal', cn: '信号前反应', cls: 'bad' } : null;
+  }
+  return null;
+}
+
+/* 阶梯更新：共识 (Verbruggen et al., 2019, Rec.4) 要求 SSD 在"所有"未成功抑制试次后减小，
+ * 包括 premature 反应（信号出现前按键）与方向错误；仅中断试次不调整 */
+function updateStaircase(t) {
+  if (t.type !== 'stop' || !Data.eligible(t)) return;
+  if (t.outcome !== 'success' && t.outcome !== 'fail' && t.outcome !== 'early') return;
+  const key = CFG.sepSsd ? t.dir : 'both';
+  const cur = ssdState[key];
+  const next = clamp(t.outcome === 'success' ? cur + CFG.ssdStep : cur - CFG.ssdStep, CFG.ssdMin, CFG.ssdMax);
+  t.ssdBeforeUpdate = cur;
+  t.ssdAfterUpdate = next;
+  t.ssdStepApplied = next - cur;
+  t.staircaseDirection = key;
+  t.staircaseRule = t.outcome === 'success' ? 'success:+step' : 'unsuccessful:-step';
+  ssdState[key] = next;
+}
+
+/* ================= 单试次呈现（帧同步）Trial Presentation ================= */
+function presentTrial(t, phase) {
+  return new Promise(resolve => {
+    let ended = false;
+    let responded = false;
+    let goShown = false, stopShown = false;
+    let t0 = null, stopAt = null;
+    let fbTimer = null;
+
+    if (t.type === 'stop') t.ssd = ssdState[CFG.sepSsd ? t.dir : 'both'];
+
+    const tStart = performance.now();
+    const goAt = tStart + CFG.fix;
+    t.segment = segmentId;
+    t.startedAt = tStart;
+    t.goPlannedAt = goAt;
+    // Stop-signal timing is anchored to the actual Go onset, not the planned onset.
+    // This prevents fixation-period frame delays from silently shortening the effective SSD.
+    let stopPlan = null;
+    // The response window is also anchored to the actual Go onset.
+    let endAt = null;
+
+    const frame = (now) => {
+      if (ended) return;
+      if (!goShown && now >= goAt) {
+        goShown = true;
+        setStage('stim', t);
+        t0 = performance.now();          // Timestamp the software stimulus command
+        endAt = t0 + CFG.maxRT;
+        // Keep the configured SSD unless it would exceed the response window.
+        stopPlan = Math.min(t0 + t.ssd, endAt - 5);
+        t.t0 = t0;
+        t.activeOnsetMs = Data.activeTime(acquisition,t0);
+        t.windowEndAt = endAt;
+        t.state = 'presented';
+        t.stopPlannedAt = t.type === 'stop' ? stopPlan : null;
+        t.frameDurAt = Clock.getDetectedDur();
+      }
+      if (t.type === 'stop' && goShown && !stopShown && !responded && now >= stopPlan && now < endAt) {
+        stopShown = true;
+        setStage('stop', t);
+        stopAt = t.stopCommandAt;
+        t.stopOnsetPerfMs = stopAt;
+        t.ssdActual = stopAt - t0;
+        t.signalStatus = CFG.stopSig === 'visual' ? 'visual_command'
+          : t.audioOk ? (CFG.stopSig === 'both' ? 'visual_and_audio_command' : 'audio_command')
+          : 'audio_failed';
+        if (t.audioOk===false) t.technicalReason='stop_audio_failed';
+        else if (stopAt>=endAt) t.technicalReason='stop_command_after_deadline';
+        else if (Number.isFinite(t.audioOutput) && t.audioOutput>=endAt) t.technicalReason='stop_audio_output_after_deadline';
+        if (t.technicalReason && t.technicalReason!=='stop_audio_failed') {
+          t.signalStatus=t.technicalReason;
+          t.cancelTone?.();
+        }
+      }
+      if (goShown && !responded && endAt !== null && now >= endAt) {
+        if (t.type === 'go') { t.resp = null; t.rt = null; t.outcome = 'omission'; t.acc = 0; }
+        else if (stopShown && !t.technicalReason) { t.resp = null; t.rt = null; t.outcome = 'success'; t.acc = 1; }
+        else { t.technicalReason ||= 'stop_not_delivered'; t.signalStatus ||= 'not_delivered'; t.outcome = 'technical_invalid'; }
+        finish(t, feedbackText(t, phase));
+      }
+    };
+
+    const onKey = (dir, ts, inputDevice) => {
+      if (ended) return 'window_outside';
+      if (responded) return 'duplicate';
+      if (!goShown) {
+        // 注视点期间按键：刺激尚未呈现，给视觉提示"按早了"，不记录为试次反应
+        const fx = $('fix-cross');
+        if (fx) { fx.classList.add('early-warn'); setTimeout(() => fx.classList.remove('early-warn'), 150); }
+        return 'pre_stimulus';
+      }
+      if (ts < t0) return 'negative_rt';
+      if (ts >= endAt) return 'window_outside';
+      responded = true;
+      t.resp = dir;
+      t.inputDevice = inputDevice || 'unknown';
+      t.responsePerfMs = ts;
+      t.rt = ts - t0;       // 按键事件 timeStamp（与 performance.now 同源）
+      if (t.type === 'go') {
+        t.acc = (dir === t.dir) ? 1 : 0;
+        t.outcome = t.acc ? 'correct' : 'wrong';
+      } else {
+        t.acc = 0;
+        const signalAt = CFG.stopSig === 'audio' ? (t.audioOutput ?? stopAt) : stopAt;
+        if (t.technicalReason) t.outcome = 'technical_invalid';
+        else if (stopShown && ts >= signalAt) t.outcome = 'fail';
+        else {
+          t.outcome = 'early'; t.early = true;
+          if (!stopShown) t.signalStatus = 'cancelled_by_response';
+        }   // premature：信号出现前反应，按共识计入阶梯与 P(respond)
+      }
+      finish(t, feedbackText(t, phase));
+      return t.early ? 'before_stop' : 'accepted';
+    };
+
+    function finish(tr, fb) {
+      if (ended) return;
+      ended = true;
+      // Keep the current feedback and ITI. Commit SSD before the next trial starts.
+      tr.completedAt = performance.now();
+      tr.windowEndAt = endAt;
+      tr.state = tr.technicalReason ? 'technical_invalid' : 'completed';
+      pendingSstTrial = tr;
+      Clock.unsub(frame);
+      keyHook = null;
+      trialAbort = null;
+      if (fb) {
+        setStage('feedback', tr, fb);
+        fbTimer = setTimeout(() => { cleanup(); resolve(); }, CFG.fbDur);
+      } else {
+        setStage('blank');
+        cleanup(); resolve();
+      }
+    }
+
+    function abort(reason) {
+      if (ended) return;
+      ended = true;
+      Clock.unsub(frame);
+      keyHook = null;
+      trialAbort = null;
+      t.interrupted = true;
+      t.state = goShown ? 'interrupted' : 'not_presented';
+      t.interruptedAt = performance.now();
+      t.technicalReason ||= reason || 'interrupted';
+      t.cancelTone?.();
+      if (!t.outcome) t.outcome = 'interrupted';
+      setStage('blank');
+      cleanup(); resolve();
+    }
+
+    function cleanup() {
+      if (fbTimer) clearTimeout(fbTimer);
+      if (currentTrial === t) currentTrial = null;
+    }
+
+    Clock.sub(frame);
+    Clock.start();
+    keyHook = onKey;
+    trialAbort = abort;
+    currentTrial = t;
+    setStage('fixation');
+  });
+}
+
+function sstStaircaseKey(t) {
+  return CFG.sepSsd ? t.dir : 'both';
+}
+function excludeSstTrial(t, reason) {
+  if (t.state!=='completed') return;
+  t.technicalReason=reason;
+  t.state='technical_invalid';
+}
+function settleSstTrial() {
+  const trial=pendingSstTrial;
+  pendingSstTrial=null;
+  if (!trial) return;
+  // Keep the delivered SSD history even when a committed update was later found suspect.
+  updateStaircase(trial);
+  if (trial.type==='stop' && affectedStaircases.has(sstStaircaseKey(trial)))
+    excludeSstTrial(trial,'ssd_after_late_input');
+}
+function inSstWindow(t, ts) {
+  return Number.isFinite(ts) && Number.isFinite(t?.t0) && ts>=t.t0 && ts<t.windowEndAt;
+}
+function settledSstTrialAt(ts) {
+  for (let i=trialsLog.length-1;i>=0;i--) {
+    const trial=trialsLog[i];
+    if (Number.isFinite(trial.completedAt) && inSstWindow(trial,ts)) return trial;
+  }
+  return null;
+}
+function acceptsSstInput(e) {
+  return taskActive || driftPause || (activeBreakStart!==null && !!settledSstTrialAt(Data.inputTime(e,performance.now()).time));
+}
+function recordSstResponse(e, dir, device) {
+  let owner;
+  return Data.input(acquisition,e,ts=>{
+    owner=inSstWindow(currentTrial,ts)?currentTrial:settledSstTrialAt(ts)||currentTrial;
+    return owner;
+  },ts=>{
+    if (owner && Number.isFinite(owner.completedAt)) {
+      if (!inSstWindow(owner,ts)) return 'window_outside';
+      if (Number.isFinite(owner.responsePerfMs) && ts>=owner.responsePerfMs) return 'duplicate';
+      if (Data.eligible(owner)) {
+        const contaminates=owner.type==='stop' && owner.outcome==='success' && Number.isFinite(owner.ssdAfterUpdate);
+        excludeSstTrial(owner,'late_response_after_settlement');
+        if (contaminates) {
+          const key=sstStaircaseKey(owner);
+          affectedStaircases.add(key);
+          const index=trialsLog.indexOf(owner);
+          for (const later of trialsLog.slice(index+1)) {
+            if (later.type==='stop' && sstStaircaseKey(later)===key && later!==pendingSstTrial)
+              excludeSstTrial(later,'ssd_after_late_input');
+          }
+        }
+      }
+      return 'late_in_window';
+    }
+    return owner===currentTrial && keyHook ? keyHook(dir,ts,device) : 'window_outside';
+  });
+}
+
+/* ================= 键盘 Keyboard ================= */
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', e => {
+    if (!acceptsSstInput(e)) return;
+    const d = keyToDir(e);
+    if (d) {
+      e.preventDefault();
+      recordSstResponse(e,d,'keyboard');
+    }
+  });
+}
+function keyToDir(e) {
+  if (CFG.keys === 'arrows') {
+    if (e.key === 'ArrowLeft') return 'left';
+    if (e.key === 'ArrowRight') return 'right';
+  } else {
+    const k = e.key.toLowerCase();
+    if (k === 'f') return 'left';
+    if (k === 'j') return 'right';
+  }
+  return null;
+}
+
+/* ================= 触屏输入 Touch input =================
+ * Pointer events provide one input path for touch, pen and mouse. The source is recorded.
+ */
+function bindTouchBtn(id, dir) {
+  const el = $(id);
+  if (!el) return;
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (!acceptsSstInput(e)) return;
+    const source = e.pointerType === 'touch' ? 'touchscreen' : e.pointerType === 'pen' ? 'pen' : 'mouse';
+    recordSstResponse(e,dir,source);
+  });
+}
+bindTouchBtn('touch-left', 'left');
+bindTouchBtn('touch-right', 'right');
+
+/* ================= 段 / 会话控制 Blocks & Session ================= */
+function blockStats(list) {
+  const go = list.filter(t => t.type === 'go' && Data.eligible(t));
+  const goCorr = go.filter(t => t.outcome === 'correct');
+  const goOmit = go.filter(t => t.outcome === 'omission');
+  const stop = list.filter(t => t.type === 'stop' && Data.eligible(t));
+  // 有效停止试次含 premature（early），与共识一致
+  const stopValid = stop.filter(t => t.outcome === 'success' || t.outcome === 'fail' || t.outcome === 'early');
+  const stopSucc = stop.filter(t => t.outcome === 'success');
+  return {
+    rt: mean(goCorr.map(t => t.rt)),
+    acc: go.length ? (goCorr.length / go.length) * 100 : NaN,
+    omit: goOmit.length,
+    stopPct: stopValid.length ? (stopSucc.length / stopValid.length) * 100 : NaN,
+    presp: stopValid.length ? ((stopValid.length - stopSucc.length) / stopValid.length) * 100 : NaN
+  };
+}
+
+function planBlock(list, block) {
+  list.forEach((trial, i) => {
+    trial.block = block;
+    trial.ordinal = i;
+    trial.attempt = trial.phase === 'practice' ? practiceAttempt : null;
+    trial.id = trial.phase + ':' + (trial.attempt ?? 0) + ':' + block + ':' + (i + 1);
+    trial.state = 'planned';
+    trial.t0 = null;
+    trial.iti = rand(CFG.itiMin, CFG.itiMax);
+  });
+  trialsLog.push(...list);
+  return list;
+}
+
+async function runBlock(list, blockIdx, totalBlocks) {
+  const n = list.length;
+  for (let i = 0; i < n; i++) {
+    if (!taskActive) {
+      if (driftPause) {
+        // 漂移中断：等待使用者在对话框中选择"继续"或"停止"（按钮回调设置 taskActive 并 resolve）
+        await new Promise(r => { resumeDriftFn = r; });
+        if (!taskActive) return;   // "停止"路径：恢复后实验已结束，立即退出，不再执行后续试次
+      } else {
+        return;
+      }
+    }
+    const t = list[i];
+    t.block = blockIdx;
+    currentTrial = t;
+    updateHUD(blockIdx, totalBlocks, i + 1, n);
+    await presentTrial(t, currentPhase);
+    if (taskActive) await delay(t.iti);
+    settleSstTrial();
+  }
+}
+
+let practiceGeneration = 0;
+let cancelPendingBreak = null;
+async function runPractice() {
+  const generation = ++practiceGeneration;
+  practiceAttempt++;
+  segmentId++;
+  currentPhase = 'practice';
+  Data.startActive(acquisition,currentPhase);
+  taskActive = true;
+  showTask();
+  const goList = CFG.goPractice ? planBlock(buildGoPractice(CFG.goPractice),'P0') : [];
+  const mixedList = planBlock(buildBlock(CFG.practice, 'practice'),'P1');
+  mixedList.forEach(t => { t.practiceStage = 'mixed_practice'; });
+  if (goList.length) {
+    await runBlock(goList, 'P0', 1);
+    if (!taskActive) return;
+  }
+  await runBlock(mixedList, 'P1', 1);
+  if (!taskActive) return;
+  const s = blockStats(mixedList);
+  await showBreak({
+    mode: 'practice', titleEn: 'Practice Complete', titleCn: '练习完成',
+    subEn: 'The main task is ready. Continue when prepared.', subCn: '正式实验已准备就绪，请准备好后继续。',
+    stats: s, contEn: 'Start Main Task', contCn: '开始正式实验', showRepeat: true
+  });
+  if (generation !== practiceGeneration) return;
+  taskActive = true;
+  runMain();
+}
+
+async function runMain() {
+  mainSsdStart = Object.assign({}, ssdState);
+  currentPhase = 'main';
+  Data.startActive(acquisition,currentPhase);
+  showTask();
+  segmentId++;
+  taskActive = true;
+  const blocks = Array.from({length:CFG.blocks}, (_, i) => planBlock(buildBlock(CFG.tpb, 'main'),i+1));
+  for (let b = 1; b <= CFG.blocks; b++) {
+    const list = blocks[b-1];
+    await runBlock(list, b, CFG.blocks);
+    if (!taskActive) return;
+    if (b < CFG.blocks) {
+      await showBreak({
+        mode: 'between', titleEn: 'Short Break', titleCn: '休息一下',
+        subEn: 'Block ' + b + ' of ' + CFG.blocks + ' finished', subCn: '已完成第 ' + b + ' 段，共 ' + CFG.blocks + ' 段',
+        stats: blockStats(list), contEn: 'Continue', contCn: '继续', showRepeat: false, block: b
+      });
+      segmentId++;
+      Data.startActive(acquisition,currentPhase);
+      taskActive = true;
+    }
+  }
+  taskActive = false;
+  Data.stopActive(acquisition);
+  Clock.endSession();
+  renderResults('');
+}
+
+function showBreak(opts) {
+  if (cancelPendingBreak) cancelPendingBreak();
+  return new Promise(resolve => {
+    taskActive = false;
+    Data.stopActive(acquisition);
+    $('break-title').innerHTML = '<span class="en">' + opts.titleEn + '</span><span class="cn">' + opts.titleCn + '</span>';
+    document.querySelector('.break-center .sub').innerHTML = '<span class="en">' + opts.subEn + '</span><span class="cn">' + opts.subCn + '</span>';
+    $('break-rt').textContent = fmt(opts.stats.rt);
+    $('break-acc').textContent = isNaN(opts.stats.acc) ? '—' : Math.round(opts.stats.acc) + '%';
+    $('break-omit').textContent = isNaN(opts.stats.omit) ? '—' : opts.stats.omit;
+    $('break-stop').textContent = isNaN(opts.stats.stopPct) ? '—' : Math.round(opts.stats.stopPct) + '%';
+    $('break-presp').textContent = isNaN(opts.stats.presp) ? '—' : Math.round(opts.stats.presp) + '%';
+    $('btn-repeat').classList.toggle('hidden', !opts.showRepeat);
+    const cont = $('btn-continue');
+    cont.innerHTML = '<span class="en">' + opts.contEn + '</span><span class="cn">' + opts.contCn + '</span>';
+    document.body.classList.remove('in-task');
+    showView('view-break');
+    activeBreakStart = performance.now();
+    const onCont = () => {
+      cont.removeEventListener('click', onCont);
+      cancelPendingBreak = null;
+      if (activeBreakStart !== null) {
+        breakLog.push({phase: opts.mode || 'break', block: opts.block || null,
+          duration_ms: Math.round(performance.now() - activeBreakStart)});
+        activeBreakStart = null;
+      }
+      taskActive = true; showTask(); resolve();
+    };
+    cancelPendingBreak = () => { cont.removeEventListener('click', onCont); cancelPendingBreak = null; resolve(); };
+    cont.addEventListener('click', onCont);
+  });
+}
+
+/* ================= HUD & 视图 View helpers ================= */
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+  $(id).classList.remove('hidden');
+}
+function showSetup() { document.body.classList.remove('in-task'); showView('view-setup'); }
+function showTask() { document.body.classList.add('in-task'); showView('view-task'); }
+function showResultsView() { document.body.classList.remove('in-task'); showView('view-results'); }
+
+let totalExpected = 0;
+let breakLog = [];
+let activeBreakStart = null;
+function updateHUD(blockIdx, totalBlocks, trialInBlock, nInBlock) {
+  // 练习与正式分开计数：练习阶段显示 x/practice，正式阶段显示 x/(blocks*tpb)
+  const isPractice = currentPhase === 'practice';
+  const phaseDone = trialsLog.filter(t => t.phase === currentPhase && (!isPractice || t.attempt === practiceAttempt) && t.state !== 'planned').length;
+  const phaseTotal = isPractice ? (CFG.goPractice + CFG.practice) : CFG.blocks * CFG.tpb;
+  $('hud-trial').textContent = phaseDone + 1;
+  $('hud-total').textContent = phaseTotal;
+  $('hud-block').textContent = isPractice ? 'P' : blockIdx;
+  $('hud-blocks').textContent = isPractice ? '—' : totalBlocks;
+  $('hud-phase-cn').textContent = isPractice ? '练习阶段' : '正式实验';
+  $('hud-rate').textContent = 'Live rAF FPS: sampling…';
+  $('progress-fill').style.width = (phaseTotal ? Math.min(100, (phaseDone / phaseTotal) * 100) : 0) + '%';
+}
+
+function requestEnd() {
+  if (!taskActive) return;
+  if (!confirm('End the task now? 确定现在结束实验吗？')) return;
+  interruptSession('user');
+}
+
+/* ================= 结果统计 Results & Analysis ================= */
+/* SSD 阶梯摘要：按方向给出实际 SSD 序列的首/末/最小/最大（非中断停止试次；实际值优先，premature 用名义值）。
+ * 用于让使用者可审计阶梯是否随表现收敛（首末差异反映阶梯移动总量）。 */
+function staircaseSummary(list, cfg) {
+  const result={};
+  for (const direction of cfg.sepSsd?['left','right']:['both']) {
+    const stops=list.filter(t=>t.type==='stop' && Data.eligible(t) && (!cfg.sepSsd || t.dir===direction));
+    const seq=stops.map(t=>t.ssd).filter(Number.isFinite);
+    let reversals=0,last=0;
+    for (const t of stops) {
+      const move=Math.sign(t.ssdStepApplied);
+      if (move && last && move!==last) reversals++;
+      if (move) last=move;
+    }
+    result[direction]={
+      n:seq.length, first:seq[0]??null, last:seq.at(-1)??null,
+      min:seq.length?Math.min(...seq):null, max:seq.length?Math.max(...seq):null,
+      reversals, boundary:seq.filter(x=>x===cfg.ssdMin||x===cfg.ssdMax).length
+    };
+  }
+  return result;
+}
+
+function computeSummary(trials, cfg, partial=false, basic=false) {
+  const finite=Number.isFinite;
+  const valid=trials.filter(t=>Data.eligible(t) && (t.phase==='main' || !t.phase));
+  const go=valid.filter(t=>t.type==='go' && (t.outcome==='omission' || (['correct','wrong'].includes(t.outcome) && finite(t.rt) && t.rt>=0 && t.rt<cfg.maxRT)));
+  const stop=valid.filter(t=>t.type==='stop' && finite(t.ssd) && t.ssd>=0 && t.ssd<cfg.maxRT &&
+    (t.outcome==='success' || (['fail','early'].includes(t.outcome) && finite(t.rt) && t.rt>=0 && t.rt<cfg.maxRT)));
+  const goCorr=go.filter(t=>t.outcome==='correct');
+  const omissions=go.filter(t=>t.outcome==='omission').length;
+  const wrongs=go.filter(t=>t.outcome==='wrong').length;
+  const rts=goCorr.map(t=>t.rt), dist=go.map(t=>t.outcome==='omission'?cfg.maxRT:t.rt).sort((a,b)=>a-b);
+  const respRTs=go.filter(t=>t.outcome!=='omission').map(t=>t.rt);
+  const failed=stop.filter(t=>t.outcome==='fail'||t.outcome==='early');
+  const nEarly=failed.filter(t=>t.outcome==='early').length;
+  const pRespond=Stats.rate(failed.length,stop.length);
+  const omitted=Stats.rate(omissions,go.length);
+  const meanGoAllRT=Stats.avg(respRTs), failedRT=Stats.avg(failed.map(t=>t.rt));
+  const planned=Stats.avg(stop.map(t=>t.ssd));
+  const proxy=t=>cfg.stopSig==='audio' ? (finite(t.audioOutput)&&finite(t.t0)?t.audioOutput-t.t0:null) : t.ssdActual;
+  const mapped=stop.filter(t=>finite(proxy(t)) && proxy(t)>=0 && proxy(t)<cfg.maxRT);
+  const meanMapped=Stats.avg(mapped.map(proxy));
+  const mixed=Stats.avg(stop.map(t=>mapped.includes(t)?proxy(t):t.ssd));
+  const cautions=[];
+  if (partial) cautions.push('partial_session');
+  if (omitted!==null && omitted>.10) cautions.push('go_omissions_over_10_percent_local');
+  if (trials.some(t=>t.state==='technical_invalid'||t.state==='interrupted')) cautions.push('excluded_technical_trials');
+  function ssrtFor(stops, meanSSD, comparison=null, median=false) {
+    const responses=stops.filter(t=>t.outcome!=='success');
+    const probability=Stats.rate(responses.length,stops.length);
+    const rank=dist.length && probability!==null ? Math.max(1,Math.round(dist.length*probability)) : null;
+    const selected=median?Stats.q(dist,.5):rank===null?null:dist[rank-1];
+    const estimate=selected===null||meanSSD===null?null:selected-meanSSD;
+    const reasons=[], notes=[...cautions];
+    if (!go.length || !stops.length || !respRTs.length || meanSSD===null) reasons.push('missing_go_or_stop');
+    if (probability!==null && (probability<.25 || probability>.75)) reasons.push('stop_response_probability');
+    const meanFailed=Stats.avg(responses.map(t=>t.rt));
+    if (finite(meanFailed) && finite(meanGoAllRT) && meanFailed>meanGoAllRT) reasons.push('race_model_check');
+    if (estimate!==null && estimate<=0) reasons.push('nonpositive_ssrt');
+    const omissionSelection=median?dist.length>0 && Math.ceil((dist.length-1)/2)>=respRTs.length:rank!==null && rank>respRTs.length;
+    if (omissionSelection) reasons.push('integration_rank_in_omissions');
+    if (stops.length && stops.length<50) notes.push('fewer_than_50_stop_trials_group_guidance');
+    if (cfg.stopSig!=='visual' && stops.some(t=>t.audioOk && !finite(t.audioOutput))) notes.push('audio_onset_unmapped');
+    if (comparison) notes.push(comparison);
+    return {estimate,rank,selected,status:reasons.length?'invalid':notes.length?'caution':'valid',
+      reason:[...reasons,...notes].join('|')||null};
+  }
+  const main=ssrtFor(stop,planned);
+  const software=ssrtFor(stop,mixed,'planned_fallback_when_no_software_ssd');
+  const mappedOnly=ssrtFor(mapped,meanMapped,'stop_subset_selection');
+  const historical=ssrtFor(stop,planned,'historical_comparison',true);
+  const {estimate,rank,selected,status,reason}=main;
+  function ssrtMetric(id,result,n,set) {
+    return Stats.metric(id,result.estimate,'ms',go.length,{status:result.status,reason:result.reason,denominator:n,set});
+  }
+  const descript=(xs,scope) => {
+    const g=xs.filter(t=>t.type==='go'), s=xs.filter(t=>t.type==='stop');
+    const rt=g.filter(t=>t.outcome==='correct').map(t=>t.rt);
+    const d=Stats.dist(rt);
+    return [
+      Stats.proportion('go_omission_rate',g.filter(t=>t.outcome==='omission').length,g.length,{set:'go'}),
+      Stats.proportion('go_choice_error_rate',g.filter(t=>t.outcome==='wrong').length,g.length,{set:'go'}),
+      Stats.proportion('go_accuracy',g.filter(t=>t.outcome==='correct').length,g.length,{set:'go'}),
+      Stats.proportion('stop_response_probability',s.filter(t=>t.outcome!=='success').length,s.length,{set:'stop'}),
+      Stats.proportion('stop_success_rate',s.filter(t=>t.outcome==='success').length,s.length,{set:'stop'}),
+      Stats.metric('stop_early_n',s.filter(t=>t.outcome==='early').length,'count',s.length,{set:'stop'}),
+      Stats.metric('go_n',g.length,'count',g.length,{set:'go'}), Stats.metric('stop_n',s.length,'count',s.length,{set:'stop'}),
+      ...(scope ? ['mean','median','sd','cv','mad','p10','p90'].map(k=>Stats.metric('rt_'+k,d[k],k==='cv'?'ratio':'ms',d.n,{set:'correct_go_rt'}))
+        : Stats.distributions(rt,'correct_go_rt'))
+    ];
+  };
+  const locations=staircaseSummary(stop,cfg);
+  const metrics=basic?[]:[
+    ...descript([...go,...stop],false),
+    ssrtMetric('ssrt_integration',main,stop.length,'sst_integration_go_and_stop'),
+    ssrtMetric('ssrt_integration_software_mixed',software,stop.length,'sst_integration_go_and_stop'),
+    ssrtMetric('ssrt_integration_mapped_stop_subset',mappedOnly,mapped.length,'sst_integration_go_and_mapped_stop'),
+    ssrtMetric('ssrt_median_historical',historical,stop.length,'sst_historical_go_and_stop'),
+    Stats.metric('ssd_planned_mean',planned,'ms',stop.length,{set:'stop'}),
+    Stats.metric('ssd_software_mean',meanMapped,'ms',mapped.length,{set:'stop_mapped',status:meanMapped===null?undefined:'caution',reason:meanMapped===null?undefined:'software_proxy'}),
+    Stats.metric('failed_stop_rt_mean',failedRT,'ms',failed.length,{set:'failed_stop_including_early'}),
+    Stats.metric('responded_go_rt_mean',meanGoAllRT,'ms',respRTs.length,{set:'responded_go_including_wrong'}),
+    Stats.metric('ssrt_interval',null,'ms',stop.length,{status:'not_applicable',reason:'dependent_staircase_interval_unvalidated',set:'sst_integration_go_and_stop'})
+  ];
+  const inhibition=[];
+  if (!basic) {
+    const sorted=valid.filter(t=>go.includes(t)||stop.includes(t));
+    const rt=x=>x.outcome==='correct'?x.rt:null;
+    metrics.push(...Stats.temporal(sorted,rt,xs=>descript(xs,true),{
+      position:x=>(x.block-1)*cfg.tpb+x.ordinal,plannedCount:cfg.blocks*cfg.tpb
+    }));
+    metrics.push(...Stats.dynamics(sorted,rt,[
+      {key:'go_omission',opportunity:t=>t.type==='go',error:t=>t.outcome==='omission'},
+      {key:'stop_failure',opportunity:t=>t.type==='stop',error:t=>t.outcome!=='success'}
+    ]));
+    const plannedHalf=Math.ceil(cfg.tpb*cfg.blocks/2);
+    for (const [direction,d] of Object.entries(locations)) {
+      const opts={type:'staircase',condition:direction,set:'stop'};
+      metrics.push(Stats.metric('staircase_reversals',d.reversals,'count',d.n,opts),
+        Stats.proportion('staircase_boundary_rate',d.boundary,d.n,{...opts,ci:false}));
+      for (const k of ['first','last','min','max']) metrics.push(Stats.metric('staircase_ssd_'+k,d[k],'ms',d.n,opts));
+      const onTrack=t=>t.type==='stop' && (!cfg.sepSsd||t.dir===direction);
+      const records=trials.filter(t=>onTrack(t) && finite(t.t0) && (!t.phase||t.phase==='main'));
+      const committed=records.filter(t=>finite(t.ssdAfterUpdate));
+      metrics.push(Stats.metric('staircase_updates_eligible_n',committed.filter(Data.eligible).length,'count',records.length,opts),
+        Stats.metric('staircase_updates_excluded_n',committed.filter(t=>!Data.eligible(t)).length,'count',records.length,opts),
+        Stats.metric('staircase_updates_missing_n',records.length-committed.length,'count',records.length,opts));
+      const tracks=stop.filter(onTrack);
+      for (const half of ['first','second']) {
+        const halfRows=tracks.filter(t=>Number.isInteger(t.ordinal) && ((t.block-1)*cfg.tpb+t.ordinal<plannedHalf)===(half==='first'));
+        const values=Stats.dist(halfRows.map(t=>t.ssd));
+        const detail={type:'staircase_half',condition:direction+'/'+half,set:'eligible_stop'};
+        metrics.push(Stats.metric('ssd_planned_mean',values.mean,'ms',values.n,detail),
+          Stats.metric('ssd_planned_median',values.median,'ms',values.n,detail),
+          Stats.proportion('stop_response_probability',halfRows.filter(t=>t.outcome!=='success').length,values.n,{...detail,ci:false}));
+      }
+    }
+    for (const [ssd,bin] of [...Stats.groups(stop,t=>t.ssd)].sort(([a],[b])=>a-b)) {
+      const opts={type:'planned_ssd_ms',condition:ssd,set:'stop'};
+      const r=Stats.proportion('stop_response_probability',bin.filter(t=>t.outcome!=='success').length,bin.length,opts);
+      inhibition.push(r);
+      metrics.push(r,Stats.metric('failed_stop_rt_mean',Stats.avg(bin.filter(t=>t.outcome!=='success').map(t=>t.rt)),'ms',r.n,{...opts,set:'failed_stop_including_early'}));
+    }
+    for (const direction of ['left','right']) {
+      const xs=sorted.filter(t=>t.dir===direction);
+      metrics.push(...descript(xs,true).map(r=>Stats.scope(r,{type:'direction',condition:direction})));
+    }
+    const cut=Stats.q(respRTs.slice().sort((a,b)=>a-b),.5);
+    for (const [k,xs] of Stats.groups(go.filter(t=>t.outcome!=='omission'),t=>t.rt<=cut?'lower':'upper')) {
+      metrics.push(Stats.proportion('go_responded_choice_error_rate',xs.filter(t=>t.outcome==='wrong').length,xs.length,{
+        set:'responded_go',type:'response_rt_half',condition:k,ci:false,status:'caution',reason:'conditioned_on_response'}));
+    }
+    const responded=go.filter(t=>t.outcome!=='omission'), ordered=responded.map(t=>t.rt).sort((a,b)=>a-b);
+    const edges=[.25,.5,.75].map(p=>Stats.q(ordered,p));
+    for (const [k,xs] of Stats.groups(responded,t=>1+edges.filter(edge=>t.rt>edge).length))
+      metrics.push(Stats.proportion('go_responded_choice_error_rate',xs.filter(t=>t.outcome==='wrong').length,xs.length,
+        {set:'responded_go',type:'response_rt_quartile',condition:k,ci:false,status:'caution',reason:'conditioned_on_response'}));
+    metrics.push(...Stats.distributions(respRTs,'responded_go').filter(m=>['rt_p10','rt_p50','rt_p90'].includes(m.metric_id))
+      .map(m=>Stats.scope(m,{type:'race_distribution',condition:'responded_go'})),
+      ...Stats.distributions(failed.map(t=>t.rt),'failed_stop_including_early').filter(m=>['rt_p10','rt_p50','rt_p90'].includes(m.metric_id))
+        .map(m=>Stats.scope(m,{type:'race_distribution',condition:'failed_stop'})),
+      Stats.proportion('stop_early_rate',nEarly,stop.length,{set:'eligible_stop',ci:false}));
+    // Match Go errors against correct Go; failed stops against successful Stop.
+    metrics.push(...Stats.matched(sorted,x=>['correct','success'].includes(x.outcome)?'reference':x.outcome,
+      rt,x=>x.outcome==='correct',x=>x.type+':'+x.dir,x=>x.type==='go'));
+  }
+  if (partial) for (const record of metrics) if (record.status==='valid') {
+    record.status='caution'; record.reason='partial_session';
+  }
+  const d=Stats.dist(rts);
+  return {
+    nGo:go.length,nGoCorr:goCorr.length,nOmit:omissions,nWrong:wrongs,meanGoAllRT,meanRT:d.mean,medRT:d.median,sdRT:d.sd,
+    acc:go.length?100*goCorr.length/go.length:null,omitPct:omitted===null?null:100*omitted,wrongPct:go.length?100*wrongs/go.length:null,
+    nStop:stop.length,nEarly,stopSucc:stop.length-failed.length,
+    stopPct:pRespond===null?null:100*(1-pRespond),pRespond:pRespond===null?null:100*pRespond,
+    meanSSD:mixed,meanSSDPlan:planned,ssrtInt:status==='invalid'?null:estimate,
+    ssrtMed:historical.status==='invalid'?null:historical.estimate,
+    ssrtStatus:status,ssrtReason:reason,failedRT,staircase:locations,metrics,inhibition,
+    ssrtAudit:{distributionN:dist.length,rankN:rank,rankIndex1Based:rank,selectedGoRT:selected,
+      omissionReplacementN:omissions,respondedGoN:respRTs.length,stopValidN:stop.length,pRespond,
+      meanSSDUsed:planned,softwareN:mapped.length,method:'planned SSD integration; nearest integer rank; omission replaced by deadline'},
+    series:{go:respRTs,failed:failed.map(t=>t.rt)}
+  };
+}
+
+
+const OUTCOME_LABEL = {
+  'correct': ['Correct', '正确'], 'wrong': ['Wrong dir', '方向错误'],
+  'omission': ['Omission', '遗漏'], 'success': ['Stopped', '成功抑制'],
+  'fail': ['Fail', '抑制失败'], 'early': ['Early', '信号前反应'],
+  'interrupted': ['Interrupted', '已中断']
+};
+
+function qrItem(en, cn, val, unit, bad) {
+  const el = document.createElement('div');
+  el.className = 'qr-item' + (bad ? ' bad' : '');
+  el.innerHTML = '<div class="k">' + en + '<span class="cn">' + cn + '</span></div>' +
+    '<div class="v">' + (val === null || val === undefined || isNaN(val) ? '—' : fmt(val)) + (unit ? '<small>' + unit + '</small>' : '') + '</div>';
+  return el;
+}
+
+function renderTimingReport(use) {
+  const g = $('qr-grid'); g.innerHTML = '';
+  const q = Clock.getSessionStats();
+  const fd = q.medianFrameMs;
+  const rate = fd ? 1000 / fd : null;
+  const visHide = visEvents.filter(e => e.hidden && q.startAt !== null && e.at >= q.startAt && (q.endAt === null || e.at <= q.endAt)).length;
+  const sessionDrifts = driftEvents.filter(e => q.startAt !== null && e.at >= q.startAt && (q.endAt === null || e.at <= q.endAt));
+  const audioLat = audioLatencyMs();
+  g.appendChild(qrItem('Refresh Rate (median)', 'rAF 回调频率估计', rate, 'Hz'));
+  g.appendChild(qrItem('Median Frame Interval', '中位帧间隔', fd, 'ms'));
+  g.appendChild(qrItem('P95 Frame Interval', '帧间隔第 95 百分位', q.p95FrameMs, 'ms'));
+  g.appendChild(qrItem('Maximum Frame Gap', '最大观测帧间隔', q.maxFrameMs, 'ms', q.longFrameCount > 0));
+  g.appendChild(qrItem('Long Frame Gaps', '超过中位帧间隔 1.5 倍的帧间隔', q.longFrameCount, '次', q.longFrameCount > 0));
+  g.appendChild(qrItem('Long Tasks', '主线程长任务（本次会话）', q.longTaskSupported ? q.longTasks : NaN, q.longTaskSupported ? '次' : '不可用', q.longTasks > 0));
+  g.appendChild(qrItem('Visibility Loss', '失焦事件（本次会话）', visHide, '次', visHide > 0));
+  g.appendChild(qrItem('Severe Drift', '严重漂移（≥' + DRIFT_THRESHOLD_MS + ' ms）', sessionDrifts.length, '次', sessionDrifts.length > 0));
+  g.appendChild(qrItem('Frame Samples', '本次会话帧间隔样本数', q.sampleCount, '个', q.sampleCount < 30));
+  const affected = new Set(q.frameEvents.filter(e => e.long_frame && e.trial_index !== null && ['fixation','stim','stop'].includes(e.stage)).map(e => e.phase + ':' + e.block + ':' + e.trial_index));
+  g.appendChild(qrItem('Trials with Long Frames', '至少包含一次长帧的试次', affected.size, '个', affected.size > 0));
+
+  const actSSD = use.filter(t=>t.type==='stop' && Number.isFinite(t.ssdActual)).map(t=>t.ssdActual);
+  const planSSD = use.filter(t => t.type === 'stop' && !t.interrupted && t.ssd != null).map(t => t.ssd);
+  const actM = actSSD.length ? mean(actSSD) : NaN;
+  const planM = planSSD.length ? mean(planSSD) : NaN;
+  const notes = [];
+  notes.push('帧指标来自本次会话的 rAF 回调。逐帧事件及试次关联见 CSV。');
+  if (q.sampleCount < 30) notes.push('本次有效帧样本少于 30 个，刷新率与分位数估计不稳定。');
+  if (!isNaN(planM) && !isNaN(actM)) {
+    const d = actM - planM;
+    notes.push('平均 SSD：计划 ' + fmt(planM) + ' ms，软件命令子集 ' + fmt(actM) + ' ms' +
+      (Math.abs(d) > 1 ? '（差值 ' + (d >= 0 ? '+' : '') + fmt(d) + ' ms）' : '（差值较小）') + '。');
+  }
+  const st = staircaseSummary(use, CFG);
+  const stText = Object.keys(st).map(d => st[d] ? (d + ' ' + fmt(st[d].first) + '→' + fmt(st[d].last) + ' ms') : '').filter(Boolean).join(' · ');
+  if (stText) notes.push('SSD 阶梯首末值：' + stText + '。');
+  if (q.longFrameCount) notes.push('检测到 ' + q.longFrameCount + ' 个较长帧间隔；这些间隔可能造成刺激/停止信号调度延迟。');
+  if (q.longTaskSupported && q.longTasks) notes.push('检测到 ' + q.longTasks + ' 次主线程长任务（仅统计本次会话时间范围）。');
+  if (!q.longTaskSupported) notes.push('当前浏览器未提供 Long Tasks API，主线程长任务计数不可用。');
+  if (sessionDrifts.length) notes.push('检测到 ' + sessionDrifts.length + ' 次 ≥' + DRIFT_THRESHOLD_MS + ' ms 的严重帧间隔；请结合逐试次时间戳检查受影响试次。');
+  if (visHide) notes.push('本次会话发生失焦，实验已终止；该会话数据应谨慎处理。');
+  if (audioLat !== null) notes.push('AudioContext 报告的输出延迟估计约 ' + fmt(audioLat) + ' ms；它不是麦克风/声学回路实测的声音到达时间。');
+  $('timing-note').textContent = notes.join(' ');
+}
+
+function renderAnalysisAudits(use, summary) {
+  const a = summary.ssrtAudit;
+  $('ssrt-audit').textContent =
+    '积分法：排序分布 N=' + a.distributionN + '；P(respond|signal)=' + fmt(a.pRespond===null?null:a.pRespond*100) + '%；排名 n=' + a.rankN + '（1-based 第 ' + a.rankIndex1Based + ' 位）' +
+    '；对应 Go RT=' + fmt(a.selectedGoRT) + ' ms；平均 SSD=' + fmt(a.meanSSDUsed) + ' ms；SSRT=' + fmt(summary.ssrtInt) + ' ms。' +
+    ' 排序纳入已反应 Go=' + a.respondedGoN + '（包括方向错误），遗漏=' + a.omissionReplacementN + '（按 maxRT=' + CFG.maxRT + ' ms 替代）；中断试次排除。中位数法=' + fmt(summary.ssrtMed) + ' ms。';
+  const stop = use.filter(t => t.type === 'stop' && !t.interrupted);
+  const state = {};
+  let checked = 0, mismatches = 0, missing = 0;
+  stop.forEach(t => {
+    const key = CFG.sepSsd ? t.dir : 'both';
+    if (t.ssdBeforeUpdate == null || t.ssdAfterUpdate == null) { missing++; return; }
+    checked++;
+    const expectedBefore = state[key] === undefined ? ((mainSsdStart && mainSsdStart[key]) ?? CFG.ssdInit) : state[key];
+    if (Math.abs(t.ssdBeforeUpdate - expectedBefore) > 1e-6) mismatches++;
+    const delta = t.outcome === 'success' ? CFG.ssdStep : (['fail','early'].includes(t.outcome) ? -CFG.ssdStep : 0);
+    const expectedAfter = clamp(t.ssdBeforeUpdate + delta, CFG.ssdMin, CFG.ssdMax);
+    if (Math.abs(t.ssdAfterUpdate - expectedAfter) > 1e-6) mismatches++;
+    state[key] = t.ssdAfterUpdate;
+  });
+  $('staircase-audit').textContent = '检查有效 Stop 试次 ' + stop.length + ' 个；具有阶梯更新记录 ' + checked + ' 个；缺失记录 ' + missing + ' 个；状态连续性/步长不一致 ' + mismatches + ' 项。' +
+    ' 规则：成功抑制 + ' + CFG.ssdStep + ' ms；失败或信号前反应 − ' + CFG.ssdStep + ' ms；到达上下限时允许实际步长被边界截断。各方向分别核对。' +
+    (mismatches ? ' 检测到异常，请检查逐试次 CSV。' : ' 当前记录未发现阶梯更新不一致。');
+}
+
+let currentReport = null;
+function renderResults(reason) {
+  trialsLog.filter(t=>t.state==='planned').forEach(t=>{
+    t.state='not_presented'; t.technicalReason=reason||'not_presented';
+  });
+  const formal=trialsLog.filter(t=>t.phase==='main');
+  const summary=computeSummary(formal,CFG,!!reason);
+  const use=formal.filter(Data.eligible);
+  const quality=Csv.quality(trialsLog,summary.metrics,acquisition,CFG.blocks*CFG.tpb,'main');
+  currentReport={summary,quality};
+  renderTimingReport(use);
+  renderAnalysisAudits(use,summary);
+  renderTable();
+  chartSource=summary.series;
+  showResultsView();
+  const ids=['ssrt_integration','stop_response_probability','stop_n','go_omission_rate','rt_median','rt_sd'];
+  const core=ids.map(id=>summary.metrics.find(m=>m.metric_id===id&&m.condition_type==='overall'));
+  const plot={
+    zh:'按计划 SSD 的停止反应率（Wilson 95% 描述区间）',en:'Stop responses by planned SSD (descriptive Wilson 95%)',xUnit:'SSD (ms)',yUnit:'%',yMax:100,
+    n:summary.nStop,points:summary.inhibition.map(m=>[Number(m.condition_value),100*m.estimate,100*m.ci_low,100*m.ci_high])
+  };
+  Report.render($('view-results').querySelector('.research-report'),{
+    metrics:summary.metrics,core,quality,partial:!!reason,plot,
+    secondaryPlots:[{
+      zh:'计划 SSD 轨迹',en:'Planned SSD trajectory',xUnit:'Trial',yUnit:'ms',
+      n:summary.nStop,points:formal.map((t,i)=>[i+1,Data.eligible(t)&&t.type==='stop'?t.ssd:null])
+    }, ...[
+      [summary.series.go,'有反应 Go：经验累积分布','Responded Go ECDF'],
+      [summary.series.failed,'失败 Stop：经验累积分布','Failed Stop ECDF']
+    ].map(([xs,zh,en])=>({
+      zh,en,n:xs.length,xUnit:'ms',yUnit:'%',yMax:100,
+      points:[...xs].sort((a,b)=>a-b).map((x,i)=>[x,100*(i+1)/xs.length])
+    }))],
+    statusReason:[reason?'partial_session':null,quality.records.technical_invalid?'excluded_technical_trials':null].filter(Boolean).join('|'),
+    metadata:CFG.pid+' · SST v3.0.4-data · '+acquisition.started+' · '+acquisition.fingerprint+' · '+acquisition.id
+  });
+}
+function renderTable() {
+  const tb = $('trial-table').querySelector('tbody');
+  tb.innerHTML = '';
+  const show = trialsLog;
+  show.forEach((t, k) => {
+    const tr = document.createElement('tr');
+    const out = OUTCOME_LABEL[t.outcome] || (t.state==='not_presented'?['Not presented','未呈现']:['Technical exclusion','技术排除']);
+    tr.innerHTML =
+      '<td>' + (k + 1) + '</td>' +
+      '<td>' + (t.phase === 'practice' ? 'Practice<br>练习' : 'Main ' + (t.block || '') + '<br>正式' + (t.block || '')) + '</td>' +
+      '<td>' + (t.type === 'go' ? 'Go<br>执行' : 'Stop<br>停止') + '</td>' +
+      '<td>' + (t.dir === 'left' ? '←' : '→') + '</td>' +
+      '<td class="num">' + (t.ssd === null ? '—' : t.ssd) + '</td>' +
+      '<td class="num">' + (t.ssdActual === null || t.ssdActual === undefined ? '—' : Math.round(t.ssdActual)) + '</td>' +
+      '<td class="num">' + fmt(t.rt) + '</td>' +
+      '<td>' + out[0] + '<br><span class="muted" style="font-size:11px">' + out[1] + (t.early ? ' · early' : '') + (t.interrupted ? ' · aborted' : '') + '</span></td>' +
+      '<td>' + (t.resp === null || t.resp === undefined ? '—' : (t.resp === 'left' ? '←' : '→')) + '</td>';
+    tb.appendChild(tr);
+  });
+  $('tbl-note').textContent = trialsLog.length + ' records / 条记录';
+}
+
+/* ================= 直方图 RT Histogram (Canvas) ================= */
+let chartSource = {go:[],failed:[]};
+function drawChart() {
+  const cv = $('rt-chart');
+  const rect = cv.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10) return;
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(rect.width * dpr);
+  cv.height = Math.round(rect.height * dpr);
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W = rect.width, H = rect.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const bin = 25;
+  const nBins = Math.max(1, Math.ceil(CFG.maxRT / bin));
+  const goRts=chartSource.go, failRts=chartSource.failed;
+  const binsGo = Array(nBins).fill(0), binsFail = Array(nBins).fill(0);
+  goRts.forEach(rt => binsGo[Math.min(nBins - 1, Math.floor(rt / bin))]++);
+  failRts.forEach(rt => binsFail[Math.min(nBins - 1, Math.floor(rt / bin))]++);
+  const maxCount = Math.max(1, ...binsGo, ...binsFail);
+
+  const padL = 36, padR = 10, padT = 12, padB = 24;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const bw = plotW / nBins;
+
+  for (let i = 0; i < nBins; i++) {
+    const x = padL + i * bw;
+    if (binsGo[i]) {
+      const h = (binsGo[i] / maxCount) * plotH;
+      ctx.fillStyle = 'rgba(43,79,196,.55)';
+      ctx.fillRect(x, padT + plotH - h, bw - 1, h);
+    }
+    if (binsFail[i]) {
+      const h = (binsFail[i] / maxCount) * plotH;
+      ctx.fillStyle = 'rgba(198,58,58,.7)';
+      ctx.fillRect(x, padT + plotH - h, bw - 1, h);
+    }
+  }
+  ctx.strokeStyle = '#C9CFDA'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(W - padR, padT + plotH); ctx.stroke();
+  ctx.fillStyle = '#61697A'; ctx.font = '10.5px sans-serif'; ctx.textAlign = 'center';
+  for (let ms = 0; ms <= CFG.maxRT; ms += 250) {
+    const x = padL + (ms / CFG.maxRT) * plotW;
+    ctx.beginPath(); ctx.moveTo(x, padT + plotH); ctx.lineTo(x, padT + plotH + 4); ctx.stroke();
+    ctx.fillText(ms, x, padT + plotH + 14);
+  }
+  ctx.fillText('ms', W - padR, padT + plotH + 14);
+  ctx.textAlign = 'right';
+  [0, Math.round(maxCount / 2), maxCount].forEach((v, i) => {
+    const y = padT + plotH - (v / maxCount) * plotH;
+    ctx.beginPath(); ctx.moveTo(padL - 4, y); ctx.lineTo(padL, y); ctx.stroke();
+    if (i === 2) ctx.fillText(String(v), padL - 8, y + 4);
+  });
+  ctx.fillText('count 频次', padL - 8, padT + 8);
+}
+
+/* ================= 导出 Export ================= */
+function download(content, name, type) {
+  const blob = new Blob([content], { type: type + ';charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+const SST_LEGACY_HEADER=[
+    'record_type','record_index','generated_at_utc','app_version','participant_id','session_id',
+    'project_doi','protocol_version','protocol_is_default','parameter','value',
+    'phase','block','trial_index','trial_type','direction','practice_stage',
+    'ssd_plan_ms','ssd_actual_ms','ssd_before_update_ms','ssd_after_update_ms','ssd_step_applied_ms',
+    'rt_ms','accuracy','outcome','early_response','interrupted','response_key','input_device',
+    'go_onset_perf_ms','stop_onset_perf_ms','response_perf_ms','tone_at_perf_ms',
+    'frame_count','long_frame_count','severe_drift_count','max_frame_gap_ms',
+    'frame_time_perf_ms','frame_interval_ms','stage','long_frame','severe_drift',
+    'break_duration_ms','staircase_direction','staircase_rule'
+  ];
+function exportAllCSV() {
+  const generatedAt = new Date().toISOString();
+  const frame = Clock.getSessionStats();
+  const s = currentReport.summary;
+  const {metrics}=s, q=currentReport.quality;
+  const rows = [];
+  const header = SST_LEGACY_HEADER;
+  const base = {
+    generated_at_utc:generatedAt,app_version:'Open SST v3.0.4-data',
+    session_id:CFG.session,project_doi:'https://doi.org/10.5281/zenodo.23099522',
+    protocol_version:'OpenSST-Standard-v3.0',protocol_is_default:configDeviations().length===0
+  };
+  const parameter=(record_type,parameter,value)=>({record_type,parameter,value});
+  rows.push(parameter('metadata','citation_doi','https://doi.org/10.7554/eLife.46323'),
+    parameter('metadata','software_doi',base.project_doi),parameter('metadata','license','CC BY 4.0'),
+    parameter('metadata','data_timestamp_utc',generatedAt),parameter('metadata','browser_user_agent',acquisition.device.user_agent),
+    parameter('metadata','screen',acquisition.device.screen_px_css),
+    parameter('metadata','device_pixel_ratio',acquisition.device.device_pixel_ratio),
+    parameter('metadata','timing_semantics','Monotonic software timestamps and Web Audio estimates'));
+  for (const [key,value] of Object.entries(CFG)) rows.push(parameter('config',key,value));
+  for (const d of configDeviations()) rows.push(parameter('protocol_deviation',d.parameter,{default:d.defaultValue,actual:d.actualValue}));
+  for (const [key,value] of Object.entries(s)) {
+    if (['metrics','series','inhibition'].includes(key)) continue;
+    rows.push(parameter(typeof value==='object'&&value!==null?'summary_detail':'summary',key,value));
+  }
+  for (const [key,value] of Object.entries({
+    medianFrameMs:frame.medianFrameMs,p95FrameMs:frame.p95FrameMs,maxFrameMs:frame.maxFrameMs,
+    longFrameCount:frame.longFrameCount,sampleCount:frame.sampleCount,longTasks:frame.longTasks,
+    longTaskSupported:frame.longTaskSupported,detectedFrameDurMs:Clock.getCalibN()?Clock.getDetectedDur():null,
+    detectedRefreshRateHz:Clock.getCalibN()?1000/Clock.getDetectedDur():null,
+    driftThresholdMs:DRIFT_THRESHOLD_MS,audioContextLatencyMs:audioLatencyMs()
+  })) rows.push(parameter('timing_summary',key,value));
+  breakLog.forEach((b,i)=>rows.push({record_type:'break',record_index:i+1,phase:b.phase,block:b.block,break_duration_ms:b.duration_ms}));
+  const flags=Csv.timingFlags(trialsLog,longTaskLog,t=>t.startedAt,t=>t.completedAt??t.interruptedAt);
+  trialsLog.forEach((t,i)=>rows.push({
+    record_type:'trial',record_index:i+1,phase:t.phase,block:t.block,trial_index:t.idx,
+    trial_type:t.type,direction:t.dir,practice_stage:t.practiceStage,
+    ssd_plan_ms:t.ssd,ssd_actual_ms:t.ssdActual,ssd_before_update_ms:t.ssdBeforeUpdate,
+    ssd_after_update_ms:t.ssdAfterUpdate,ssd_step_applied_ms:t.ssdStepApplied,
+    rt_ms:t.rt,accuracy:t.acc,outcome:t.outcome,early_response:t.early?1:0,
+    interrupted:t.interrupted?1:0,response_key:t.resp,input_device:t.inputDevice,
+    go_onset_perf_ms:t.t0,stop_onset_perf_ms:t.stopOnsetPerfMs,response_perf_ms:t.responsePerfMs,tone_at_perf_ms:t.toneAt,
+    frame_count:t.frameCount,long_frame_count:t.longFrameCount,severe_drift_count:t.severeDriftCount,max_frame_gap_ms:t.maxFrameGapMs,
+    staircase_direction:t.staircaseDirection,staircase_rule:t.staircaseRule,
+    trial_id:t.id,trial_state:t.state,technical_valid:t.state==='completed'?1:0,exclusion_reason:t.technicalReason,
+    segment_id:t.segment,practice_attempt:t.attempt,planned_onset_perf_ms:t.goPlannedAt,software_onset_perf_ms:t.t0,
+    planned_offset_perf_ms:t.windowEndAt,software_offset_perf_ms:t.completedAt,
+    response_close_perf_ms:t.completedAt??t.interruptedAt,planned_iti_ms:t.iti,
+    planned_stop_perf_ms:t.stopPlannedAt,signal_status:t.signalStatus,audio_output_estimate_ms:t.audioOutput,
+    audio_mapping:Number.isFinite(t.audioOutput)?'AudioContext.getOutputTimestamp':t.audioOk?'unavailable':null,
+    audio_error:t.audioOk===false?'stop_audio_failed':null,timing_flags:flags.get(t.id),response_rt_raw_ms:t.rt
+  }));
+  frame.frameEvents.forEach((e,i)=>rows.push({
+    record_type:'frame',record_index:i+1,phase:e.phase,block:e.block,trial_index:e.trial_index,
+    trial_type:e.trial_type,direction:e.direction,trial_id:e.trial_id,
+    frame_time_perf_ms:e.t_ms,frame_interval_ms:e.delta_ms,stage:e.stage,long_frame:e.long_frame?1:0,severe_drift:e.severe_drift?1:0,
+    event_time_perf_ms:e.t_ms,frame_delta_raw_ms:e.delta_ms
+  }));
+  longTaskLog.forEach(e=>rows.push({record_type:'long_task',...e}));
+  rows.push(...Csv.extraRows(acquisition,metrics,q,parameter));
+  const csv=Csv.build(header,acquisition,rows.map(row=>({...base,...row})));
+  download(csv,'OpenSST_'+CFG.pid+'_S'+CFG.session+'_'+acquisition.id+'_complete.csv','text/csv');
+}
+
+/* ================= 初始化 Init ================= */
+function renderKeys() {
+  const kd = $('keys-display');
+  if (CFG.keys === 'arrows') {
+    kd.innerHTML = '<span class="kbd">←</span><span class="kbd">→</span>';
+  } else {
+    kd.innerHTML = '<span class="kbd">F</span><span class="kbd">J</span>';
+  }
+}
+
+/* 指导语与停止信号类型保持一致：仅视觉=只说变红、仅声音=只说提示音，
+ * 两者=变红+提示音（防止"指导语说的信号"与实际呈现的信号不一致） */
+function renderInstructions() {
+  const d = $('inst-stop-desc'), r2 = $('inst-rule2'), n = $('inst-ssd-note');
+  if (!d || !r2 || !n) return;
+  const pct = Math.round(CFG.stopProb * 100);
+  const signalText = CFG.stopSig === 'visual' ? 'a red visual border (no tone) / 红色视觉边框（无声音）'
+    : CFG.stopSig === 'audio' ? 'a brief tone (no visual change) / 短促提示音（画面不变）'
+    : 'a red visual border accompanied by a tone / 红色视觉边框并伴随提示音';
+  $('instruction-sequence').textContent =
+    'Each trial begins with a fixation cross for ' + CFG.fix + ' ms, followed by a left- or right-pointing arrow. On ' +
+    pct + '% of trials, a Stop signal occurs after the arrow. The Stop signal is ' + signalText +
+    '. / 每个试次先呈现 ' + CFG.fix + ' ms 注视阶段，再呈现左/右方向箭头。约 ' + pct +
+    '% 的试次会在箭头出现后呈现停止信号；停止信号形式为：' +
+    (CFG.stopSig === 'visual' ? '红色视觉边框（无声音）。' : CFG.stopSig === 'audio' ? '短促提示音（画面不变）。' : '红色视觉边框并伴随提示音。');
+  d.textContent = 'Configured Stop signal: ' + signalText + ' · 当前停止信号：' +
+    (CFG.stopSig === 'visual' ? '仅视觉红色边框' : CFG.stopSig === 'audio' ? '仅听觉提示音' : '视觉红色边框 + 听觉提示音');
+  r2.innerHTML = CFG.stopSig === 'audio'
+    ? 'When you hear the tone, withhold your response. <span class="muted">听到提示音时不要按键。</span>'
+    : 'When the Stop signal occurs, withhold your response. <span class="muted">出现停止信号时不要按键。</span>';
+  n.textContent = 'Stop signals occur on approximately ' + pct + '% of trials. The stop-signal delay (SSD) adapts to your performance: after successful inhibition it increases; after an unsuccessful stop it decreases. Do not wait for the Stop signal. / 停止信号约占 ' + pct +
+    '%。停止信号延迟（SSD）会根据表现调整：成功抑制后增加，未能抑制后减少。不要等待或预判停止信号。';
+  $('audio-preflight-note').textContent = CFG.stopSig === 'visual'
+    ? 'Audio test is not required for visual-only mode. · 仅视觉模式不需要音频测试。'
+    : 'Before starting, test the tone and confirm that it is clearly audible. · 开始前请测试提示音并确认能够清楚听见。';
+  $('btn-audio-test').disabled = CFG.stopSig === 'visual';
+  $('btn-audio-test').style.opacity = CFG.stopSig === 'visual' ? '.45' : '1';
+  $('audio-confirm').checked = CFG.stopSig === 'visual';
+  $('audio-confirm').disabled = CFG.stopSig === 'visual';
+  $('audio-test-status').textContent = CFG.stopSig === 'visual' ? 'Not required · 不需要' : 'Not tested · 尚未测试';
+}
+async function runAudioPreflight() {
+  const status = $('audio-test-status');
+  if (CFG.stopSig === 'visual') { status.textContent = 'Not required · 不需要'; return true; }
+  const ok = ensureAudio();
+  if (!ok || !audioCtx) { status.textContent = 'Audio unavailable · 音频不可用'; return false; }
+  try {
+    if (audioCtx.state !== 'running') await audioCtx.resume();
+    if (audioCtx.state !== 'running') throw new Error('AudioContext not running');
+    const result = playTone();
+    if (!result.ok) throw new Error('Tone scheduling failed');
+    status.textContent = 'Tone played — confirm audibility · 已播放，请确认听得到';
+    return true;
+  } catch (e) {
+    status.textContent = 'Audio check failed · 音频检查失败';
+    return false;
+  }
+}
+
+function tryFullscreen() {
+  const el = document.documentElement;
+  if (!el.requestFullscreen) { showFsWarn(); return; }
+  try {
+    el.requestFullscreen().then(() => { const w = $('fs-warn'); if (w) w.classList.add('hidden'); }).catch(showFsWarn);
+  } catch (e) { showFsWarn(); }
+}
+function showFsWarn() { const w = $('fs-warn'); if (w) w.classList.remove('hidden'); }
+
+function startSession(skipPractice) {
+  trialsLog = []; breakLog = []; longTaskLog.length = 0; visEvents.length = 0; driftEvents.length = 0;
+  affectedStaircases.clear();
+  pendingSstTrial=null;
+  acquisition = Data.session('open-sst-v3.0', CFG, CFG.pid, skipPractice ? 'skip_practice' : 'practice_then_test');
+  segmentId = 0; practiceAttempt = 0; enteredFullscreen = !!document.fullscreenElement; lastDriftDialogAt = -Infinity;
+  sequenceRandom = Data.rng(acquisition.seed + ':sequence');
+  intervalRandom = Data.rng(acquisition.seed + ':interval');
+  Clock.startSession();
+  taskActive = true;
+  currentTrial = null;
+  keyHook = null;
+  trialAbort = null;
+  ssdState = CFG.sepSsd ? { left: CFG.ssdInit, right: CFG.ssdInit } : { both: CFG.ssdInit };
+  totalExpected = (skipPractice ? 0 : CFG.practice) + CFG.blocks * CFG.tpb;
+  tryFullscreen();
+  if (skipPractice) runMain(); else runPractice();
+}
+
+function init() {
+  // 许可确认弹窗：打开软件即显示（默认可见），确认知情后可关闭
+  $('license-agree').addEventListener('click', () => $('license-modal').classList.add('hidden'));
+  $('license-close').addEventListener('click', () => $('license-modal').classList.add('hidden'));
+  // 计时漂移对话框：继续 / 停止
+  $('drift-continue').addEventListener('click', resumeFromDrift);
+  $('drift-stop').addEventListener('click', stopFromDrift);
+  Clock.onDrift(triggerDrift);
+
+  $('btn-start').addEventListener('click', () => { readConfig(); renderKeys(); renderInstructions(); showView('view-instructions'); });
+  $('btn-audio-test').addEventListener('click', () => { runAudioPreflight(); });
+  $('btn-resetcfg').addEventListener('click', resetDefaults);
+  let startingSession=false;
+  async function startFromInstructions(skipPractice) {
+    if (startingSession || $('view-instructions').classList.contains('hidden')) return;
+    startingSession=true;
+    const controls=[$('btn-practice'),$('btn-skip')];
+    controls.forEach(el=>{el.disabled=true;});
+    try {
+      readConfig();
+      if (CFG.stopSig !== 'visual' && (!audioCtx || audioCtx.state !== 'running')) {
+        const ok = await runAudioPreflight();
+        if (!ok) { alert('Audio could not be initialized. / 音频无法启动。'); return; }
+      }
+      if (CFG.stopSig !== 'visual' && !$('audio-confirm').checked) {
+        if (audioCtx && audioCtx.state === 'running') playTone();
+        alert('Please test the tone and confirm that you can hear it before starting. / 请先测试提示音，并勾选确认能够听见。');
+        return;
+      }
+      startSession(skipPractice);
+    } finally {
+      startingSession=false;
+      controls.forEach(el=>{el.disabled=false;});
+    }
+  }
+  $('btn-practice').addEventListener('click',()=>startFromInstructions(false));
+  $('btn-skip').addEventListener('click',()=>startFromInstructions(true));
+  $('btn-export-all').addEventListener('click', exportAllCSV);
+  document.querySelector('.research-audit').addEventListener('toggle', drawChart);
+  $('btn-print-report').addEventListener('click', () => {
+    if ($('view-results').classList.contains('hidden')) return;
+    drawChart();
+    window.print();
+  });
+  $('btn-restart').addEventListener('click', () => location.reload());
+  $('end-btn').addEventListener('click', requestEnd);
+  $('btn-repeat').addEventListener('click', () => {
+    if (taskActive) return;
+    practiceGeneration++;
+    if (cancelPendingBreak) cancelPendingBreak();
+    Data.event(acquisition, 'repeat_practice', null, 'user');
+    runPractice();
+  });
+  const redraw = () => {
+    if ($('view-results').classList.contains('hidden')) return;
+    drawChart(); $('view-results').querySelector('.research-report')._redraw?.();
+  };
+  window.addEventListener('resize',redraw);
+  window.addEventListener('beforeprint',redraw);
+  renderKeys();
+  Clock.start();
+  const refreshTimingNote = () => {
+    const fd = Clock.getDetectedDur();
+    $('setup-timing-note').textContent = '计时方式：rAF 回调调度；页面启动阶段估算刷新率（' + fmt(fd) + ' ms @ ≈' + Math.round(1000 / fd) + 'Hz）。该估算不代表光学上屏精度；RT 以软件时钟原始精度记录。实验期间请勿切换窗口，失焦将自动终止实验。';
+  };
+  readConfig();
+  refreshTimingNote();
+  setTimeout(refreshTimingNote, 800);   // 等待帧时钟校准后再刷新一次
+}
+if (typeof module !== 'undefined' && module.exports) module.exports = {computeSummary,staircaseSummary,Stats,Data,Csv,buildBlock,buildGoPractice,DEFAULT_CONFIG};
+else init();
+
+</script>
+</body>
+</html>

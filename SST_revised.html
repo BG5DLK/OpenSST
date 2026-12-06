@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light">
 <meta name="description" content="Open SST is an open, browser-based, bilingual Stop-Signal Task for response-inhibition research. Includes configurable trials, adaptive SSD staircases, trial-level data export, and browser timing diagnostics. For research use only.">
-<title>Open SST v3.0.3-data · Browser-Based Stop-Signal Task for Response Inhibition Research</title>
+<title>Open SST v3.0.4-data · Browser-Based Stop-Signal Task for Response Inhibition Research</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' rx='6' fill='none' stroke='%23C63A3A' stroke-width='5'/%3E%3Crect x='11' y='11' width='10' height='10' rx='2' fill='%23C63A3A'/%3E%3C/svg%3E">
 <style>
 /* ===== 基础 / Base ===== */
@@ -338,7 +338,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);bor
       <div>
         <h1>Open SST <span class="muted" style="font-weight:400">/</span> 停止信号任务测试</h1>
         <div class="sub">Open, Browser-Based Stop-Signal Task for Response-Inhibition Research · 开放式浏览器停止信号任务研究工具</div>
-        <div class="sub">For research use only · 仅供科研使用 · <b>v3.0.3-data</b> · <a href="https://doi.org/10.5281/zenodo.23099522" target="_blank" rel="noopener" style="color:var(--accent);font-weight:650">Concept DOI: 10.5281/zenodo.23099522</a></div>
+        <div class="sub">For research use only · 仅供科研使用 · <b>v3.0.4-data</b> · <a href="https://doi.org/10.5281/zenodo.23099522" target="_blank" rel="noopener" style="color:var(--accent);font-weight:650">Concept DOI: 10.5281/zenodo.23099522</a></div>
       </div>
     </div>
   </div>
@@ -636,7 +636,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);bor
           <b>Project &amp; License · 项目与许可：</b> Open SST is a browser-based Stop-Signal Task for response-inhibition research. Project Concept DOI (all versions): <a href="https://doi.org/10.5281/zenodo.23099522" target="_blank" rel="noopener">10.5281/zenodo.23099522</a>. Licensed under CC BY 4.0; reuse requires attribution. · 本 DOI 指向项目的全部版本；采用 CC BY 4.0，复用须注明来源。
         </p>
         <div class="print-only print-footer">
-          Open SST v3.0.3-data · For research use only · Browser timestamps are software callback estimates, not photodiode-measured physical display onset.
+          Open SST v3.0.4-data · For research use only · Browser timestamps are software callback estimates, not photodiode-measured physical display onset.
           Project Concept DOI: https://doi.org/10.5281/zenodo.23099522 · Methodology: https://doi.org/10.7554/eLife.46323
         </div>
       </div>
@@ -680,7 +680,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);bor
 'use strict';
 /* Pure descriptive statistics and metric records. All rates are proportions. */
 const Stats = (() => {
-  const version = '2026.12.3';
+  const version = '2026.12.6';
   const F = Number.isFinite;
   const avg = xs => xs.length ? xs.reduce((a,b) => a+b,0)/xs.length : null;
   const rate = (k,n) => n > 0 ? k/n : null;
@@ -770,6 +770,8 @@ const Stats = (() => {
       const observed=xs.map(seconds).filter(F);
       const range=bounds || (observed.length?{start:Math.min(...observed),end:Math.max(...observed)}:{});
       out.push(...summarize(xs).map(m=>scope(m,{type,condition,...range})));
+      if (bounds) out.push(metric('window_coverage_s',observed.length?Math.max(...observed)-Math.min(...observed):null,
+        's',observed.length,{type,condition,...range,set:'eligible_observed_onsets'}));
     };
     if (F(plannedCount) && plannedCount>0) {
       const positioned=rows.filter(x=>Number.isInteger(position(x)) && position(x)>=0 && position(x)<plannedCount);
@@ -792,6 +794,65 @@ const Stats = (() => {
         {set:'block_level_valid',status:'caution',reason:'descriptive_time_trend'}));
     }
     return out;
+  }
+  function dynamics(rows, getRt, runs, comparable=()=>true) {
+    const output=[], chains=[];
+    for (const row of rows) {
+      const chain=chains.at(-1);
+      if (chain && adjacent(chain.at(-1),row)) chain.push(row);
+      else chains.push([row]);
+    }
+    const ordered=rows.map(getRt).filter(F).sort((a,b)=>a-b);
+    const threshold=q(ordered,.9), count=ordered.filter(rt=>rt>threshold).length;
+    const slow={set:'correct_rt',status:ordered.length?'caution':'not_applicable',
+      reason:ordered.length?'within_session_p90':'insufficient_observations'};
+    output.push(metric('slow_rt_threshold_ms',threshold,'ms',ordered.length,slow),
+      metric('slow_rt_n',ordered.length?count:null,'count',ordered.length,{...slow,denominator:ordered.length}),
+      proportion('slow_rt_rate',count,ordered.length,{...slow,ci:false}));
+    for (let lag=1;lag<=5;lag++) {
+      const pairs=[];
+      for (const chain of chains) {
+        for (let i=lag;i<chain.length;i++) {
+          const a=chain[i-lag], b=chain[i], x=getRt(a), y=getRt(b);
+          if (F(x) && F(y) && comparable(a,b)) pairs.push([x,y]);
+        }
+      }
+      const n=pairs.length, mx=avg(pairs.map(p=>p[0])), my=avg(pairs.map(p=>p[1]));
+      const xx=pairs.reduce((sum,[x])=>sum+(x-mx)**2,0), yy=pairs.reduce((sum,[,y])=>sum+(y-my)**2,0);
+      const xy=pairs.reduce((sum,[x,y])=>sum+(x-mx)*(y-my),0);
+      const correlation=n>=3 && xx>0 && yy>0 ? Math.min(1,Math.max(-1,xy/Math.sqrt(xx*yy))) : null;
+      output.push(metric('rt_autocorrelation',correlation,'ratio',n,{type:'trial_lag',condition:lag,set:'eligible_uncompressed_positions',
+        status:correlation===null?'not_applicable':'caution',
+        reason:correlation===null?(n<3?'insufficient_pairs':'constant_pair_series'):'descriptive_dependent_pairs'}));
+    }
+    for (const {key,opportunity,error} of runs) {
+      const lengths=[];
+      let n=0;
+      for (const chain of chains) {
+        let first=null, length=0;
+        function flush() {
+          if (length) lengths.push({first,length});
+          first=null; length=0;
+        }
+        for (const row of chain) {
+          if (!opportunity(row)) continue;
+          n++;
+          if (error(row)) { first ||= row; length++; }
+          else flush();
+        }
+        flush();
+      }
+      const opts={type:'error_sequence',condition:key,set:'eligible_opportunities',denominator:n};
+      output.push(metric('error_run_n',n?lengths.length:null,'count',n,opts),
+        metric('error_run_longest',n?Math.max(0,...lengths.map(r=>r.length)):null,'count',n,opts));
+      for (const [length,items] of groups(lengths,r=>r.length))
+        output.push(metric('error_run_length_n',items.length,'count',lengths.length,
+          {...opts,type:'error_sequence_length',condition:key+'/'+length,denominator:lengths.length}));
+      for (const {first,length} of lengths)
+        output.push(metric('error_run_length',length,'count',length,
+          {...opts,type:'error_sequence_start',condition:[key,first.block,first.ordinal+1].join('/'),denominator:null}));
+    }
+    return output;
   }
   function matched(rows, classify, getRt, isCorrect, condition, nextEligible=()=>true) {
     const comparisons=[], baselines=[];
@@ -834,7 +895,7 @@ const Stats = (() => {
     records.push(proportion('error_after_error',clusters,pairs,{set:'adjacent_after_error',ci:false,status:pairs?'caution':undefined,reason:pairs?'dependent_adjacencies':undefined}));
     return records;
   }
-  return {version, avg, rate, q, wilson, dist, metric, scope, proportion, distributions, slope, groups, adjacent, temporal, matched};
+  return {version, avg, rate, q, wilson, dist, metric, scope, proportion, distributions, slope, groups, adjacent, temporal, dynamics, matched};
 })();
 
 /* Long CSV extensions. Keep original columns first for existing importers. */
@@ -911,6 +972,26 @@ const Csv = (() => {
 /* Shared report layout. Static labels are localized independently of testing. */
 const Report = (() => {
   const zh={
+    slow_rt_threshold_ms:'慢反应阈值（会话 P90）',
+    slow_rt_n:'慢反应次数',
+    slow_rt_rate:'慢反应比例',
+    trial_lag:'试次滞后',
+    rt_autocorrelation:'反应时间自相关',
+    error_sequence:'错误序列',
+    error_sequence_length:'错误序列长度分布',
+    error_sequence_start:'错误序列起点',
+    error_run_n:'错误序列数',
+    error_run_longest:'最长错误序列',
+    error_run_length:'序列长度',
+    error_run_length_n:'该长度的序列数',
+    window_coverage_s:'观察时长（秒）',
+    staircase_half:'阶梯前后半程',
+    race_distribution:'Go 与失败 Stop 分布',
+    staircase_updates_eligible_n:'有效阶梯更新数',
+    staircase_updates_excluded_n:'已实施但排除的更新数',
+    staircase_updates_missing_n:'未更新的已呈现试次',
+    ssd_planned_median:'计划 SSD 中位数',
+    stop_early_rate:'信号前反应率',
     ssrt_integration:'SSRT（积分法）', stop_response_probability:'停止试次反应率',
     stop_success_rate:'成功停止率', go_omission_rate:'Go 遗漏率', rt_median:'反应时中位数',
     rt_sd:'反应时标准差', rt_cv:'反应时变异系数', rt_time_slope:'反应时随时间的斜率',
@@ -924,7 +1005,27 @@ const Report = (() => {
     previous_outcome:'前一试次结果', ssd_planned_mean:'平均计划 SSD',
     ssd_software_mean:'平均软件 SSD', stop_n:'有效停止试次数'
   };
-  const en={ssrt_integration:'SSRT (integration)',stop_response_probability:'Stop response rate',
+  const en={
+    slow_rt_threshold_ms:'Slow RT threshold (session P90)',
+    slow_rt_n:'Slow responses',
+    slow_rt_rate:'Slow response proportion',
+    trial_lag:'Trial lag',
+    rt_autocorrelation:'RT autocorrelation',
+    error_sequence:'Error sequences',
+    error_sequence_length:'Error run lengths',
+    error_sequence_start:'Error run starts',
+    error_run_n:'Error runs',
+    error_run_longest:'Longest error run',
+    error_run_length:'Run length',
+    error_run_length_n:'Runs of this length',
+    window_coverage_s:'Observed onset span (s)',
+    staircase_half:'Staircase by planned half',
+    race_distribution:'Go and failed Stop distributions',
+    staircase_updates_eligible_n:'Eligible staircase updates',
+    staircase_updates_excluded_n:'Applied updates on excluded trials',
+    staircase_updates_missing_n:'Presented trials without an update',
+    ssd_planned_median:'Median planned SSD',
+    stop_early_rate:'Presignal response rate',ssrt_integration:'SSRT (integration)',stop_response_probability:'Stop response rate',
     stop_success_rate:'Successful stopping',go_omission_rate:'Go omissions',rt_median:'Median RT',
     rt_sd:'RT SD',rt_cv:'RT CV',rt_time_slope:'RT slope over time',
     omission_rate:'Omissions',commission_rate:'Commissions',d_prime:'Discriminability d′',
@@ -998,7 +1099,7 @@ const Report = (() => {
   }
   function metricNature(m) {
     const id=m.metric_id, type=m.condition_type;
-    if (id.endsWith('_slope') || id.startsWith('post_') || id.startsWith('av_') ||
+    if (id==='rt_autocorrelation' || id.startsWith('slow_rt_') || id.endsWith('_slope') || id.startsWith('post_') || id.startsWith('av_') ||
         ['error_after_error','ax_pbi_error','ax_d_prime_context'].includes(id) ||
         ['previous_outcome','response_rt_half','response_rt_quartile','modality','modality_by_demand',
           'early_response_sensitivity','preceding_planned_isi_ms','preceding_software_isi_1s_bin'].includes(type) ||
@@ -1148,20 +1249,27 @@ const Data = (() => {
     clock.segment.event_end_perf_ms=at;
     clock.segment=null;
   }
-  function eventTime(ev, handledAt) {
-    const ts = ev.timeStamp;
-    return finite(ts) && ts > 0 && ts < 1e12 ? ts : handledAt;
+  function inputTime(ev, handledAt) {
+    const raw=finite(ev.timeStamp)?ev.timeStamp:null;
+    if (raw===null || raw===0) return {raw,time:handledAt,reason:'handler_time_fallback'};
+    const epoch=raw>=1e12;
+    const time=epoch?raw-performance.timeOrigin:raw;
+    if (!finite(time) || time<0) return {raw,time:null,reason:'invalid_timestamp_origin'};
+    if (time>handledAt) return {raw,time:null,reason:'future_event_timestamp'};
+    return {raw,time,reason:epoch?'epoch_timestamp_normalized':null};
   }
   function input(session, ev, resolveTrial, handler) {
-    const at = performance.now(), ts = eventTime(ev, at);
-    const trial = resolveTrial(ts);
-    const label = ev.repeat ? 'key_repeat' : handler(ts);
+    const at=performance.now(), {raw,time,reason}=inputTime(ev,at);
+    const trial=typeof resolveTrial==='function'?resolveTrial(time ?? at):resolveTrial;
+    const nonPrimary=ev.type==='pointerdown' && (ev.isPrimary===false || (finite(ev.button) && ev.button!==0));
+    const label=time===null?'invalid_timestamp':nonPrimary?'ignored_pointer':ev.repeat?'key_repeat':handler(time);
     session.inputs.push({
-      trial_id: trial?.id, phase: trial?.phase, block: trial?.block, event_time_perf_ms: ts,
-      event_rt_raw_ms: finite(trial?.onset ?? trial?.t0) ? ts-(trial.onset ?? trial.t0) : null,
-      event_handled_perf_ms: at, event_type: ev.type, event_key: ev.code || ev.key,
-      pointer_type: ev.pointerType || (ev.type === 'keydown' ? 'keyboard' : 'unknown'),
-      key_repeat: !!ev.repeat, event_class: label, event_reason: ts === at ? 'handler_time_fallback' : null
+      trial_id:trial?.id, phase:trial?.phase, block:trial?.block, event_time_perf_ms:time,
+      parameter:'raw_input_timestamp_ms', value:raw,
+      event_rt_raw_ms: time!==null&&finite(trial?.onset ?? trial?.t0) ? time-(trial.onset ?? trial.t0) : null,
+      event_handled_perf_ms:at, event_type:ev.type, event_key:ev.code || ev.key,
+      pointer_type:ev.pointerType || (ev.type==='keydown'?'keyboard':'unknown'),
+      key_repeat:!!ev.repeat, event_class:label, event_reason:reason || (nonPrimary?'non_primary_pointer':null)
     });
     return label;
   }
@@ -1203,7 +1311,7 @@ const Data = (() => {
       }
     };
   }
-  return { cadence, schema, finite, trialFields, rng, session, input, event, startActive, stopActive, activeTime, state, eligible, escCSV, csv };
+  return { cadence, schema, finite, trialFields, rng, session, input, inputTime, event, startActive, stopActive, activeTime, state, eligible, escCSV, csv };
 })();
 
 /*
@@ -1834,7 +1942,7 @@ function settleSstTrial() {
     excludeSstTrial(trial,'ssd_after_late_input');
 }
 function inSstWindow(t, ts) {
-  return Number.isFinite(t?.t0) && ts>=t.t0 && ts<t.windowEndAt;
+  return Number.isFinite(ts) && Number.isFinite(t?.t0) && ts>=t.t0 && ts<t.windowEndAt;
 }
 function settledSstTrialAt(ts) {
   for (let i=trialsLog.length-1;i>=0;i--) {
@@ -1844,7 +1952,7 @@ function settledSstTrialAt(ts) {
   return null;
 }
 function acceptsSstInput(e) {
-  return taskActive || driftPause || (activeBreakStart!==null && !!settledSstTrialAt(e.timeStamp));
+  return taskActive || driftPause || (activeBreakStart!==null && !!settledSstTrialAt(Data.inputTime(e,performance.now()).time));
 }
 function recordSstResponse(e, dir, device) {
   let owner;
@@ -2179,7 +2287,7 @@ function computeSummary(trials, cfg, partial=false, basic=false) {
       Stats.proportion('stop_success_rate',s.filter(t=>t.outcome==='success').length,s.length,{set:'stop'}),
       Stats.metric('stop_early_n',s.filter(t=>t.outcome==='early').length,'count',s.length,{set:'stop'}),
       Stats.metric('go_n',g.length,'count',g.length,{set:'go'}), Stats.metric('stop_n',s.length,'count',s.length,{set:'stop'}),
-      ...(scope ? ['mean','median','sd','cv'].map(k=>Stats.metric('rt_'+k,d[k],k==='cv'?'ratio':'ms',d.n,{set:'correct_go_rt'}))
+      ...(scope ? ['mean','median','sd','cv','mad','p10','p90'].map(k=>Stats.metric('rt_'+k,d[k],k==='cv'?'ratio':'ms',d.n,{set:'correct_go_rt'}))
         : Stats.distributions(rt,'correct_go_rt'))
     ];
   };
@@ -2203,11 +2311,31 @@ function computeSummary(trials, cfg, partial=false, basic=false) {
     metrics.push(...Stats.temporal(sorted,rt,xs=>descript(xs,true),{
       position:x=>(x.block-1)*cfg.tpb+x.ordinal,plannedCount:cfg.blocks*cfg.tpb
     }));
+    metrics.push(...Stats.dynamics(sorted,rt,[
+      {key:'go_omission',opportunity:t=>t.type==='go',error:t=>t.outcome==='omission'},
+      {key:'stop_failure',opportunity:t=>t.type==='stop',error:t=>t.outcome!=='success'}
+    ]));
+    const plannedHalf=Math.ceil(cfg.tpb*cfg.blocks/2);
     for (const [direction,d] of Object.entries(locations)) {
       const opts={type:'staircase',condition:direction,set:'stop'};
       metrics.push(Stats.metric('staircase_reversals',d.reversals,'count',d.n,opts),
         Stats.proportion('staircase_boundary_rate',d.boundary,d.n,{...opts,ci:false}));
       for (const k of ['first','last','min','max']) metrics.push(Stats.metric('staircase_ssd_'+k,d[k],'ms',d.n,opts));
+      const onTrack=t=>t.type==='stop' && (!cfg.sepSsd||t.dir===direction);
+      const records=trials.filter(t=>onTrack(t) && finite(t.t0) && (!t.phase||t.phase==='main'));
+      const committed=records.filter(t=>finite(t.ssdAfterUpdate));
+      metrics.push(Stats.metric('staircase_updates_eligible_n',committed.filter(Data.eligible).length,'count',records.length,opts),
+        Stats.metric('staircase_updates_excluded_n',committed.filter(t=>!Data.eligible(t)).length,'count',records.length,opts),
+        Stats.metric('staircase_updates_missing_n',records.length-committed.length,'count',records.length,opts));
+      const tracks=stop.filter(onTrack);
+      for (const half of ['first','second']) {
+        const halfRows=tracks.filter(t=>Number.isInteger(t.ordinal) && ((t.block-1)*cfg.tpb+t.ordinal<plannedHalf)===(half==='first'));
+        const values=Stats.dist(halfRows.map(t=>t.ssd));
+        const detail={type:'staircase_half',condition:direction+'/'+half,set:'eligible_stop'};
+        metrics.push(Stats.metric('ssd_planned_mean',values.mean,'ms',values.n,detail),
+          Stats.metric('ssd_planned_median',values.median,'ms',values.n,detail),
+          Stats.proportion('stop_response_probability',halfRows.filter(t=>t.outcome!=='success').length,values.n,{...detail,ci:false}));
+      }
     }
     for (const [ssd,bin] of [...Stats.groups(stop,t=>t.ssd)].sort(([a],[b])=>a-b)) {
       const opts={type:'planned_ssd_ms',condition:ssd,set:'stop'};
@@ -2224,6 +2352,16 @@ function computeSummary(trials, cfg, partial=false, basic=false) {
       metrics.push(Stats.proportion('go_responded_choice_error_rate',xs.filter(t=>t.outcome==='wrong').length,xs.length,{
         set:'responded_go',type:'response_rt_half',condition:k,ci:false,status:'caution',reason:'conditioned_on_response'}));
     }
+    const responded=go.filter(t=>t.outcome!=='omission'), ordered=responded.map(t=>t.rt).sort((a,b)=>a-b);
+    const edges=[.25,.5,.75].map(p=>Stats.q(ordered,p));
+    for (const [k,xs] of Stats.groups(responded,t=>1+edges.filter(edge=>t.rt>edge).length))
+      metrics.push(Stats.proportion('go_responded_choice_error_rate',xs.filter(t=>t.outcome==='wrong').length,xs.length,
+        {set:'responded_go',type:'response_rt_quartile',condition:k,ci:false,status:'caution',reason:'conditioned_on_response'}));
+    metrics.push(...Stats.distributions(respRTs,'responded_go').filter(m=>['rt_p10','rt_p50','rt_p90'].includes(m.metric_id))
+      .map(m=>Stats.scope(m,{type:'race_distribution',condition:'responded_go'})),
+      ...Stats.distributions(failed.map(t=>t.rt),'failed_stop_including_early').filter(m=>['rt_p10','rt_p50','rt_p90'].includes(m.metric_id))
+        .map(m=>Stats.scope(m,{type:'race_distribution',condition:'failed_stop'})),
+      Stats.proportion('stop_early_rate',nEarly,stop.length,{set:'eligible_stop',ci:false}));
     // Match Go errors against correct Go; failed stops against successful Stop.
     metrics.push(...Stats.matched(sorted,x=>['correct','success'].includes(x.outcome)?'reference':x.outcome,
       rt,x=>x.outcome==='correct',x=>x.type+':'+x.dir,x=>x.type==='go'));
@@ -2366,7 +2504,7 @@ function renderResults(reason) {
       points:[...xs].sort((a,b)=>a-b).map((x,i)=>[x,100*(i+1)/xs.length])
     }))],
     statusReason:[reason?'partial_session':null,quality.records.technical_invalid?'excluded_technical_trials':null].filter(Boolean).join('|'),
-    metadata:CFG.pid+' · SST v3.0.3-data · '+acquisition.started+' · '+acquisition.fingerprint+' · '+acquisition.id
+    metadata:CFG.pid+' · SST v3.0.4-data · '+acquisition.started+' · '+acquisition.fingerprint+' · '+acquisition.id
   });
 }
 function renderTable() {
@@ -2475,7 +2613,7 @@ function exportAllCSV() {
   const rows = [];
   const header = SST_LEGACY_HEADER;
   const base = {
-    generated_at_utc:generatedAt,app_version:'Open SST v3.0.3-data',
+    generated_at_utc:generatedAt,app_version:'Open SST v3.0.4-data',
     session_id:CFG.session,project_doi:'https://doi.org/10.5281/zenodo.23099522',
     protocol_version:'OpenSST-Standard-v3.0',protocol_is_default:configDeviations().length===0
   };
