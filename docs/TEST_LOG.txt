@@ -93,7 +93,7 @@ PASS SST_Chromium.csv: formal usable=20, raw trials=30, metrics=222, input event
 PASS SST_Firefox.csv: formal usable=20, raw trials=30, metrics=222, input events=30
 PASS SST_default_Chromium.csv: formal usable=240, raw trials=274, metrics=703, input events=221
 PASS SST_default_Firefox.csv: formal usable=240, raw trials=274, metrics=703, input events=221
-974 independent numeric comparisons passed (abs/rel 1e-07)
+1422 independent numeric comparisons passed (abs/rel 1e-07)
 
 [Candidate fault]
 PASS injected frame 16 ms {"state":"presented","reasons":["active_clock_segment"],"completed":0}

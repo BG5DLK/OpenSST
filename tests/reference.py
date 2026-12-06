@@ -80,6 +80,18 @@ def check_round_two(rows, raw, formal, metrics, metric):
             counts(members,name,key)
             metric('rt_median',int(key),group=name,condition=key,col='window_start_s')
             metric('rt_median',int(key)+60,group=name,condition=key,col='window_end_s')
+            if (name,key,'window_coverage_s') in metrics:
+                onsets = [time[r['trial_id']] for r in members]
+                metric('window_coverage_s',max(onsets)-min(onsets),group=name,condition=key)
+                metric('window_coverage_s',len(onsets),group=name,condition=key,col='n')
+                values = [rt(r) for r in members if rt(r) is not None]
+                center = st.median(values) if values else None
+                mad = st.median(abs(x-center) for x in values) if values else None
+                cv = st.stdev(values)/st.fmean(values) if len(values)>1 and st.fmean(values)>0 else None
+                for id_, value in [('rt_median', center),('rt_mad',mad),('rt_cv',cv)]:
+                    metric(id_,value,group=name,condition=key)
+                    metric(id_,len(values),group=name,condition=key,col='n')
+
     deltas = []
     error_outcomes = {'miss','fa','omission','wrong','fail','early'}
     after_error = []
