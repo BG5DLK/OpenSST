@@ -1,0 +1,48 @@
+Open SST independent migration regression | 2026-12-06 (Asia/Shanghai)
+Node v24.22.3 | Python 3.12.14 | Chromium 156.0.8078.79 | Firefox 144.0.2
+
+[html]
+e4d302fff1044906a873a89d0639ca0744bd8ea5b13d7897cb0d12ed51600db4  SST_revised.html
+
+[unit]
+PASS SST planned/mixed SSD, wrong direction, pre-signal and omission replacement
+PASS SST omission placeholder is audited but blocks an SSRT when half-rank rounds into omissions
+PASS SST empty, extreme Stop responses, failed race check and nonpositive latency
+PASS SST stale or malformed SSD values excluded; 0.25/0.75 are inclusive
+PASS Type 7, sample SD, MAD, Wilson and finite missing moments
+PASS SST seeded trial counts and repeatability
+PASS SST SSRT variants independently gate nonpositive estimates, mapped P(respond) and omission rank
+PASS Post-error matching requires uninterrupted ordinal adjacency and a comparable reference
+PASS CSV escapes formula prefixes and preserves numbers and CRLF
+PASS Frozen HTML: CSV header and protocol behavior match supplied baseline
+10 assertion groups passed
+
+[chromium]
+PASS Chromium default settings SST_revised.html
+PASS Chromium SST practice → main → report → CSV → restart
+PASS Chromium SST deadline exclusions and single-session startup
+PASS Chromium SST in-window delayed input before/after SSD commit, deadline and independent staircases
+PASS Chromium SST full default: 34 practice, 240 formal, 4 blocks, 180 s break
+PASS Chromium SST audio failure is excluded and does not update staircase
+6 browser checks passed
+
+[firefox]
+PASS Firefox default settings SST_revised.html
+PASS Firefox SST practice → main → report → CSV → restart
+PASS Firefox SST deadline exclusions and single-session startup
+PASS Firefox SST in-window delayed input before/after SSD commit, deadline and independent staircases
+PASS Firefox SST full default: 34 practice, 240 formal, 4 blocks, 180 s break
+5 browser checks passed
+
+[reference]
+PASS SST_Chromium.csv: formal usable=20, raw trials=30, metrics=147, input events=30
+PASS SST_Firefox.csv: formal usable=20, raw trials=30, metrics=147, input events=30
+PASS SST_Chromium.csv: formal usable=20, raw trials=30, metrics=147, input events=30
+PASS SST_Firefox.csv: formal usable=20, raw trials=30, metrics=147, input events=30
+PASS SST_default_Chromium.csv: formal usable=240, raw trials=274, metrics=502, input events=221
+PASS SST_default_Firefox.csv: formal usable=240, raw trials=274, metrics=502, input events=221
+794 independent numeric comparisons passed (abs/rel 1e-07)
+
+[print]
+Pages:           3
+Page size:       594.96 x 841.92 pts (A4)
